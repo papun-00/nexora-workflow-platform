@@ -224,7 +224,8 @@ export class AuthService {
     ip?: string,
     userAgent?: string,
   ) {
-    const payload = { sub: userId, email, systemRole };
+    const jti = crypto.randomUUID();
+    const payload = { sub: userId, email, systemRole, jti };
 
     const accessToken = this.jwtService.sign(payload, {
       secret: process.env.JWT_ACCESS_SECRET || 'nexora_super_secret_access_jwt_key_at_least_32_chars_long_2026!',
