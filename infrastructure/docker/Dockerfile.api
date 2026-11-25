@@ -1,0 +1,46 @@
+# Multi-stage Dockerfile for NEXORA NestJS Backend API
+FROM node:22-alpine AS builder
+
+WORKDIR /app
+
+# Enable pnpm
+RUN corepack enable && corepack prepare pnpm@10.33.0 --activate
+
+# Copy root workspace and package manifests
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml* .npmrc ./
+COPY packages/shared/package.json ./packages/shared/
+COPY apps/api/package.json ./apps/api/
+
+# Install dependencies
+RUN pnpm install --frozen-lockfile=false
+
+# Copy source files
+COPY packages/shared ./packages/shared
+COPY apps/api ./apps/api
+
+# Build shared package, generate Prisma, and compile API
+RUN pnpm --filter @nexora/shared build
+RUN cd apps/api && npx prisma generate && pnpm build
+
+# Production Runner
+FROM node:22-alpine AS runner
+
+WORKDIR /app
+ENV NODE_ENV=production
+ENV PORT=4000
+
+RUN corepack enable && corepack prepare pnpm@10.33.0 --activate
+
+COPY --from=builder /app/package.json ./package.json
+COPY --from=builder /app/pnpm-workspace.yaml ./pnpm-workspace.yaml
+COPY --from=builder /app/packages/shared/dist ./packages/shared/dist
+COPY --from=builder /app/packages/shared/package.json ./packages/shared/package.json
+COPY --from=builder /app/apps/api/package.json ./apps/api/package.json
+COPY --from=builder /app/apps/api/dist ./apps/api/dist
+COPY --from=builder /app/apps/api/prisma ./apps/api/prisma
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/apps/api/node_modules ./apps/api/node_modules
+
+EXPOSE 4000
+
+CMD ["sh", "-c", "cd apps/api && npx prisma db push --accept-data-loss && node dist/main"]

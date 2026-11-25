@@ -1,0 +1,25 @@
+{
+  "name": "nexora",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NEXORA — Smart Workflow & Productivity Management Platform",
+  "scripts": {
+    "dev": "pnpm --parallel --filter @nexora/api --filter @nexora/web dev",
+    "dev:api": "pnpm --filter @nexora/api start:dev",
+    "dev:web": "pnpm --filter @nexora/web dev",
+    "build": "pnpm --filter @nexora/shared build && pnpm --filter @nexora/api build && pnpm --filter @nexora/web build",
+    "test": "pnpm --filter @nexora/api test && pnpm --filter @nexora/web test",
+    "test:e2e": "pnpm --filter @nexora/api test:e2e",
+    "lint": "pnpm --recursive lint",
+    "prisma:generate": "pnpm --filter @nexora/api prisma:generate",
+    "prisma:migrate": "pnpm --filter @nexora/api prisma:migrate",
+    "prisma:seed": "pnpm --filter @nexora/api prisma:seed",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2",
+    "prettier": "^3.4.2"
+  },
+  "packageManager": "pnpm@10.33.0"
+}

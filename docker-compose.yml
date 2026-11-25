@@ -1,0 +1,90 @@
+services:
+  # ==============================================================================
+  # PostgreSQL 16 Database
+  # ==============================================================================
+  postgres:
+    image: postgres:16-alpine
+    container_name: nexora-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword2026
+      POSTGRES_DB: nexora_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ==============================================================================
+  # Redis 7 (Cache, Sessions & BullMQ queues)
+  # ==============================================================================
+  redis:
+    image: redis:7-alpine
+    container_name: nexora-redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ==============================================================================
+  # NEXORA NestJS Backend API
+  # ==============================================================================
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.api
+    container_name: nexora-api
+    restart: always
+    ports:
+      - "4000:4000"
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: "postgresql://postgres:postgrespassword2026@postgres:5432/nexora_db?schema=public"
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      JWT_ACCESS_SECRET: "nexora_super_secret_access_jwt_key_at_least_32_chars_long_2026!"
+      JWT_REFRESH_SECRET: "nexora_super_secret_refresh_jwt_key_at_least_32_chars_long_2026!"
+      STORAGE_LOCAL_PATH: "/app/uploads"
+      APP_URL: "http://localhost:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - api_uploads:/app/uploads
+
+  # ==============================================================================
+  # NEXORA Next.js Web Frontend
+  # ==============================================================================
+  web:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.web
+    container_name: nexora-web
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      NEXT_PUBLIC_API_URL: "http://localhost:4000/api/v1"
+    depends_on:
+      - api
+
+volumes:
+  postgres_data:
+  redis_data:
+  api_uploads:
