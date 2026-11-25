@@ -31,8 +31,11 @@ export class CommentsController {
 
   @Get()
   @ApiOperation({ summary: 'Get all comments for a task' })
-  async findAll(@Param('taskId') taskId: string) {
-    return this.commentsService.findAllForTask(taskId);
+  async findAll(
+    @Param('taskId') taskId: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.commentsService.findAllForTask(taskId, userId);
   }
 
   @Delete(':id')

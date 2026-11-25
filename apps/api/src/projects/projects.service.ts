@@ -1,14 +1,18 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, Logger } from '@nestjs/common';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { CreateProjectDto, UpdateProjectDto, CreateMilestoneDto } from './dto/create-project.dto';
 import { EventsGateway } from '../common/events/events.gateway';
-import { ProjectStatus, Priority } from '@nexora/shared';
+import { AutomationService } from '../automation/automation.service';
+import { ProjectStatus, Priority, AutomationTrigger } from '@nexora/shared';
 
 @Injectable()
 export class ProjectsService {
+  private readonly logger = new Logger(ProjectsService.name);
+
   constructor(
     private prisma: PrismaService,
     private eventsGateway: EventsGateway,
+    private automationService: AutomationService,
   ) {}
 
   async create(workspaceId: string, dto: CreateProjectDto, userId: string) {
@@ -41,6 +45,19 @@ export class ProjectsService {
         },
       },
     });
+
+    // Fire PROJECT_CREATED automation
+    await this.automationService.processEvent({
+      trigger: AutomationTrigger.PROJECT_CREATED,
+      workspaceId,
+      projectId: project.id,
+      userId,
+      data: {
+        name: project.name,
+        priority: project.priority,
+        status: project.status,
+      },
+    }).catch((err) => this.logger.warn(`Automation execution failed: ${err.message}`));
 
     this.eventsGateway.broadcastToWorkspace(workspaceId, 'project:created', project);
 
@@ -121,6 +138,13 @@ export class ProjectsService {
   }
 
   async update(workspaceId: string, projectId: string, dto: UpdateProjectDto) {
+    const existing = await this.prisma.project.findFirst({
+      where: { id: projectId, workspaceId },
+    });
+    if (!existing) {
+      throw new NotFoundException('Project not found in this workspace');
+    }
+
     const project = await this.prisma.project.update({
       where: { id: projectId },
       data: {
@@ -146,6 +170,13 @@ export class ProjectsService {
   }
 
   async delete(workspaceId: string, projectId: string) {
+    const existing = await this.prisma.project.findFirst({
+      where: { id: projectId, workspaceId },
+    });
+    if (!existing) {
+      throw new NotFoundException('Project not found in this workspace');
+    }
+
     const deleted = await this.prisma.project.delete({
       where: { id: projectId },
     });
@@ -153,7 +184,14 @@ export class ProjectsService {
     return deleted;
   }
 
-  async addMilestone(projectId: string, dto: CreateMilestoneDto) {
+  async addMilestone(workspaceId: string, projectId: string, dto: CreateMilestoneDto) {
+    const project = await this.prisma.project.findFirst({
+      where: { id: projectId, workspaceId },
+    });
+    if (!project) {
+      throw new NotFoundException('Project not found in this workspace');
+    }
+
     return this.prisma.projectMilestone.create({
       data: {
         projectId,
@@ -164,7 +202,14 @@ export class ProjectsService {
     });
   }
 
-  async toggleMilestone(milestoneId: string, isCompleted: boolean) {
+  async toggleMilestone(workspaceId: string, projectId: string, milestoneId: string, isCompleted: boolean) {
+    const milestone = await this.prisma.projectMilestone.findFirst({
+      where: { id: milestoneId, projectId, project: { workspaceId } },
+    });
+    if (!milestone) {
+      throw new NotFoundException('Milestone not found in this project');
+    }
+
     return this.prisma.projectMilestone.update({
       where: { id: milestoneId },
       data: { isCompleted },

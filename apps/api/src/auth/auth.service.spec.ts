@@ -28,6 +28,7 @@ describe('AuthService', () => {
       auditLog: {
         create: jest.fn(),
       },
+      $transaction: jest.fn((cb) => (typeof cb === 'function' ? cb(prisma) : Promise.all(cb))),
     };
 
     jwtService = {
@@ -71,6 +72,11 @@ describe('AuthService', () => {
         systemRole: 'USER',
         profile: { fullName: 'New User' },
         preferences: {},
+      });
+      prisma.workspace.create.mockResolvedValue({
+        id: 'ws-new',
+        name: "New User's Workspace",
+        slug: 'new-user-workspace-1234',
       });
 
       const result = await service.register({

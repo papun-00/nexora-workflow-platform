@@ -197,6 +197,16 @@ export class WorkspacesService {
   }
 
   async updateMemberRole(workspaceId: string, memberId: string, role: WorkspaceRole) {
+    const member = await this.prisma.workspaceMember.findUnique({
+      where: { id: memberId },
+    });
+    if (!member || member.workspaceId !== workspaceId) {
+      throw new NotFoundException('Member record not found in this workspace');
+    }
+    if (member.role === WorkspaceRole.OWNER && role !== WorkspaceRole.OWNER) {
+      throw new ForbiddenException('Cannot demote the workspace owner');
+    }
+
     return this.prisma.workspaceMember.update({
       where: { id: memberId },
       data: { role },

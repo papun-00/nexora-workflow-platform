@@ -48,16 +48,20 @@ export class AutomationController {
   @WorkspaceRoles(WorkspaceRole.OWNER, WorkspaceRole.ADMIN)
   @ApiOperation({ summary: 'Toggle enable/disable automation rule' })
   async toggleRule(
+    @Param('workspaceId') workspaceId: string,
     @Param('ruleId') ruleId: string,
     @Body('isActive') isActive: boolean,
   ) {
-    return this.automationService.toggleRule(ruleId, isActive);
+    return this.automationService.toggleRule(workspaceId, ruleId, isActive);
   }
 
   @Delete('rules/:ruleId')
   @WorkspaceRoles(WorkspaceRole.OWNER, WorkspaceRole.ADMIN)
   @ApiOperation({ summary: 'Delete automation rule' })
-  async deleteRule(@Param('ruleId') ruleId: string) {
-    return this.automationService.deleteRule(ruleId);
+  async deleteRule(
+    @Param('workspaceId') workspaceId: string,
+    @Param('ruleId') ruleId: string,
+  ) {
+    return this.automationService.deleteRule(workspaceId, ruleId);
   }
 }

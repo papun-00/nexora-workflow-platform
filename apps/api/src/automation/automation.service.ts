@@ -59,14 +59,28 @@ export class AutomationService {
     });
   }
 
-  async toggleRule(ruleId: string, isActive: boolean) {
+  async toggleRule(workspaceId: string, ruleId: string, isActive: boolean) {
+    const existing = await this.prisma.automationRule.findFirst({
+      where: { id: ruleId, workspaceId },
+    });
+    if (!existing) {
+      throw new NotFoundException('Automation rule not found in this workspace');
+    }
+
     return this.prisma.automationRule.update({
       where: { id: ruleId },
       data: { isActive },
     });
   }
 
-  async deleteRule(ruleId: string) {
+  async deleteRule(workspaceId: string, ruleId: string) {
+    const existing = await this.prisma.automationRule.findFirst({
+      where: { id: ruleId, workspaceId },
+    });
+    if (!existing) {
+      throw new NotFoundException('Automation rule not found in this workspace');
+    }
+
     return this.prisma.automationRule.delete({
       where: { id: ruleId },
     });

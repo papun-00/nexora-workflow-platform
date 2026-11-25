@@ -80,19 +80,22 @@ export class ProjectsController {
   @WorkspaceRoles(WorkspaceRole.OWNER, WorkspaceRole.ADMIN, WorkspaceRole.MEMBER)
   @ApiOperation({ summary: 'Add milestone to project' })
   async addMilestone(
+    @Param('workspaceId') workspaceId: string,
     @Param('id') projectId: string,
     @Body() dto: CreateMilestoneDto,
   ) {
-    return this.projectsService.addMilestone(projectId, dto);
+    return this.projectsService.addMilestone(workspaceId, projectId, dto);
   }
 
   @Patch(':id/milestones/:milestoneId')
   @WorkspaceRoles(WorkspaceRole.OWNER, WorkspaceRole.ADMIN, WorkspaceRole.MEMBER)
   @ApiOperation({ summary: 'Toggle milestone completion' })
   async toggleMilestone(
+    @Param('workspaceId') workspaceId: string,
+    @Param('id') projectId: string,
     @Param('milestoneId') milestoneId: string,
     @Body('isCompleted') isCompleted: boolean,
   ) {
-    return this.projectsService.toggleMilestone(milestoneId, isCompleted);
+    return this.projectsService.toggleMilestone(workspaceId, projectId, milestoneId, isCompleted);
   }
 }

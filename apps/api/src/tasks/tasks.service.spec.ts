@@ -1,22 +1,31 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { NotFoundException } from '@nestjs/common';
 import { TasksService } from './tasks.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { EventsGateway } from '../common/events/events.gateway';
+import { AutomationService } from '../automation/automation.service';
 import { TaskStatus, Priority } from '@nexora/shared';
 
 describe('TasksService', () => {
   let service: TasksService;
   let prisma: any;
   let eventsGateway: any;
+  let automationService: any;
 
   beforeEach(async () => {
     prisma = {
+      project: {
+        findFirst: jest.fn(),
+      },
       task: {
         create: jest.fn(),
         findMany: jest.fn(),
         findFirst: jest.fn(),
         update: jest.fn(),
         delete: jest.fn(),
+      },
+      workspaceMember: {
+        findMany: jest.fn(),
       },
       activityLog: {
         create: jest.fn(),
@@ -31,18 +40,28 @@ describe('TasksService', () => {
       sendToUser: jest.fn(),
     };
 
+    automationService = {
+      processEvent: jest.fn().mockResolvedValue(undefined),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         TasksService,
         { provide: PrismaService, useValue: prisma },
         { provide: EventsGateway, useValue: eventsGateway },
+        { provide: AutomationService, useValue: automationService },
       ],
     }).compile();
 
     service = module.get<TasksService>(TasksService);
   });
 
-  it('should create a task and broadcast event to workspace', async () => {
+  it('should create a task, validate project tenancy, and trigger automation', async () => {
+    prisma.project.findFirst.mockResolvedValue({
+      id: 'proj-1',
+      workspaceId: 'ws-1',
+    });
+
     const mockTask = {
       id: 'task-1',
       title: 'Build Real-time WebSocket',
@@ -71,6 +90,13 @@ describe('TasksService', () => {
       'task:created',
       mockTask,
     );
+    expect(automationService.processEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        trigger: 'TASK_CREATED',
+        workspaceId: 'ws-1',
+        taskId: 'task-1',
+      }),
+    );
   });
 
   it('should update task status for Kanban drag-and-drop and record activity', async () => {
@@ -80,6 +106,7 @@ describe('TasksService', () => {
       projectId: 'proj-1',
       status: TaskStatus.TODO,
       order: 0,
+      title: 'Build Real-time WebSocket',
     });
 
     const updatedTask = {
@@ -103,5 +130,21 @@ describe('TasksService', () => {
       'task:status_changed',
       { taskId: 'task-1', status: TaskStatus.IN_PROGRESS, order: 1 },
     );
+  });
+
+  it('should block cross-tenant IDOR when updating task not in workspace', async () => {
+    prisma.task.findFirst.mockResolvedValue(null);
+
+    await expect(
+      service.update('ws-attacker', 'task-victim', { title: 'Hacked Task' }, 'user-attacker'),
+    ).rejects.toThrow(NotFoundException);
+  });
+
+  it('should block cross-tenant IDOR when deleting task not in workspace', async () => {
+    prisma.task.findFirst.mockResolvedValue(null);
+
+    await expect(
+      service.delete('ws-attacker', 'task-victim'),
+    ).rejects.toThrow(NotFoundException);
   });
 });

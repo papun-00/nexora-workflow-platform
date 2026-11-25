@@ -40,10 +40,18 @@ export class AuditLoggingInterceptor implements NestInterceptor {
               else if (url.includes('/files') && method === 'POST') action = AuditAction.FILE_UPLOADED;
               else if (url.includes('/files') && method === 'DELETE') action = AuditAction.FILE_DELETED;
 
+              const workspaceId =
+                request.params?.workspaceId ||
+                (request.params?.id && (url.includes('/workspaces/') || url.endsWith('/workspaces'))
+                  ? request.params.id
+                  : null) ||
+                request.body?.workspaceId ||
+                null;
+
               await this.prisma.auditLog.create({
                 data: {
                   userId: user.id,
-                  workspaceId: request.params.workspaceId || request.body?.workspaceId || null,
+                  workspaceId,
                   action,
                   ipAddress: ip,
                   userAgent,

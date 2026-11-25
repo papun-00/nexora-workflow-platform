@@ -30,12 +30,24 @@ export class FilesService {
       throw new BadRequestException('No file uploaded');
     }
 
+    if (folderId && folderId !== 'root') {
+      const folder = await this.prisma.folder.findFirst({
+        where: { id: folderId, workspaceId },
+      });
+      if (!folder) {
+        throw new NotFoundException('Target folder not found in this workspace');
+      }
+    }
+
+    const rawName = Buffer.from(file.originalname, 'latin1').toString('utf8');
+    const safeOriginalName = path.basename(rawName).replace(/[^a-zA-Z0-9._\-\s]/g, '_');
+
     const created = await this.prisma.file.create({
       data: {
         workspaceId,
-        folderId: folderId || null,
+        folderId: (folderId && folderId !== 'root') ? folderId : null,
         name: file.filename,
-        originalName: Buffer.from(file.originalname, 'latin1').toString('utf8'),
+        originalName: safeOriginalName,
         mimeType: file.mimetype,
         size: file.size,
         filePath: file.path,
@@ -107,7 +119,7 @@ export class FilesService {
     const file = await this.prisma.file.findFirst({
       where: { id: fileId, workspaceId },
     });
-    if (!file) throw new NotFoundException('File not found');
+    if (!file) throw new NotFoundException('File not found in this workspace');
 
     if (fs.existsSync(file.filePath)) {
       try {
@@ -123,11 +135,20 @@ export class FilesService {
   }
 
   async createFolder(workspaceId: string, name: string, parentId?: string) {
+    if (parentId && parentId !== 'root') {
+      const parent = await this.prisma.folder.findFirst({
+        where: { id: parentId, workspaceId },
+      });
+      if (!parent) {
+        throw new NotFoundException('Parent folder not found in this workspace');
+      }
+    }
+
     return this.prisma.folder.create({
       data: {
         workspaceId,
-        name,
-        parentId: parentId || null,
+        name: name.trim(),
+        parentId: (parentId && parentId !== 'root') ? parentId : null,
       },
     });
   }

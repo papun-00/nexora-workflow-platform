@@ -89,18 +89,21 @@ export class TasksController {
   @Post(':id/subtasks')
   @ApiOperation({ summary: 'Add subtask to task' })
   async addSubtask(
+    @Param('workspaceId') workspaceId: string,
     @Param('id') taskId: string,
     @Body() dto: CreateSubtaskDto,
   ) {
-    return this.tasksService.addSubtask(taskId, dto);
+    return this.tasksService.addSubtask(workspaceId, taskId, dto);
   }
 
   @Patch(':id/subtasks/:subtaskId')
   @ApiOperation({ summary: 'Toggle subtask completion state' })
   async toggleSubtask(
+    @Param('workspaceId') workspaceId: string,
+    @Param('id') taskId: string,
     @Param('subtaskId') subtaskId: string,
     @Body('isCompleted') isCompleted: boolean,
   ) {
-    return this.tasksService.toggleSubtask(subtaskId, isCompleted);
+    return this.tasksService.toggleSubtask(workspaceId, taskId, subtaskId, isCompleted);
   }
 }

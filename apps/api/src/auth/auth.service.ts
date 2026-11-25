@@ -40,53 +40,58 @@ export class AuthService {
       parallelism: 4,
     });
 
-    const user = await this.prisma.user.create({
-      data: {
-        email: dto.email.toLowerCase().trim(),
-        passwordHash,
-        profile: {
-          create: {
-            fullName: dto.fullName.trim(),
-            jobTitle: dto.jobTitle?.trim(),
+    const { user } = await this.prisma.$transaction(async (tx) => {
+      const newUser = await tx.user.create({
+        data: {
+          email: dto.email.toLowerCase().trim(),
+          passwordHash,
+          profile: {
+            create: {
+              fullName: dto.fullName.trim(),
+              jobTitle: dto.jobTitle?.trim(),
+            },
+          },
+          preferences: {
+            create: {
+              theme: 'light',
+            },
           },
         },
-        preferences: {
-          create: {
-            theme: 'light',
-          },
+        include: {
+          profile: true,
+          preferences: true,
         },
-      },
-      include: {
-        profile: true,
-        preferences: true,
-      },
-    });
+      });
 
-    // Automatically create a default personal workspace for the new user
-    const slug = `${dto.fullName.toLowerCase().replace(/[^a-z0-9]/g, '-')}-workspace-${Date.now().toString().slice(-4)}`;
-    await this.prisma.workspace.create({
-      data: {
-        name: `${dto.fullName}'s Workspace`,
-        slug,
-        description: 'Personal initial workspace',
-        ownerId: user.id,
-        members: {
-          create: {
-            userId: user.id,
-            role: WorkspaceRole.OWNER,
+      // Automatically create a default personal workspace for the new user
+      const slug = `${dto.fullName.toLowerCase().replace(/[^a-z0-9]/g, '-')}-workspace-${Date.now().toString().slice(-4)}`;
+      const newWorkspace = await tx.workspace.create({
+        data: {
+          name: `${dto.fullName}'s Workspace`,
+          slug,
+          description: 'Personal initial workspace',
+          ownerId: newUser.id,
+          members: {
+            create: {
+              userId: newUser.id,
+              role: WorkspaceRole.OWNER,
+            },
           },
         },
-      },
-    });
+      });
 
-    await this.prisma.auditLog.create({
-      data: {
-        userId: user.id,
-        action: AuditAction.USER_REGISTERED,
-        ipAddress: ip,
-        userAgent,
-        resource: 'POST /api/v1/auth/register',
-      },
+      await tx.auditLog.create({
+        data: {
+          userId: newUser.id,
+          workspaceId: newWorkspace?.id || null,
+          action: AuditAction.USER_REGISTERED,
+          ipAddress: ip,
+          userAgent,
+          resource: 'POST /api/v1/auth/register',
+        },
+      });
+
+      return { user: newUser, workspace: newWorkspace };
     });
 
     const tokens = await this.generateTokens(user.id, user.email, user.systemRole as any, ip, userAgent);
