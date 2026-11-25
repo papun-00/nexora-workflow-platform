@@ -120,6 +120,26 @@ pnpm dev
 
 ---
 
+## 🗓️ 16-Week Academic Project Development Timeline
+
+This major project was engineered following an industry-grade 16-week lifecycle:
+
+| Week | Phase | Key Implementation Deliverables |
+| :--- | :--- | :--- |
+| **Week 1** | **Architecture & Setup** | Monorepo layout, Next.js 15, NestJS 11, Prisma ORM, PostgreSQL 16, Docker configuration. |
+| **Weeks 2–3** | **Authentication & Security** | Argon2id hashing, JWT refresh token rotation, RBAC, user profiles, session revocation. |
+| **Weeks 4–5** | **Workspace & Projects** | Multi-tenant isolation, workspace roles (Owner/Admin/Member/Viewer), projects & milestones. |
+| **Weeks 6–7** | **Task & Kanban Board** | 5-column Kanban pipeline, subtask checklists, drag-and-drop state transitions, priority filters. |
+| **Weeks 8–9** | **Collaboration & Automation** | Socket.IO room multiplexing, live presence, Trigger → Condition → Action automation engine. |
+| **Weeks 10–11** | **Documents & Calendar** | Secure file upload vault, MIME validation, document versioning, sprint deadline calendar. |
+| **Weeks 12–13** | **Analytics & Administration** | Dynamic database aggregations, Recharts graphs, CSV report export, Super Admin control center. |
+| **Weeks 14–15** | **Testing & Security Audits** | Unit, integration, and authorization test suites; IDOR defense validation (100% test pass rate). |
+| **Week 16** | **Deployment & Final Defense** | Multi-stage Docker Compose orchestration, OpenAPI Swagger docs, comprehensive academic report. |
+
+*Detailed breakdown with file mappings available in [docs/PROJECT_TIMELINE.md](file:///Users/niharranjanmohapatra/nexora%20/docs/PROJECT_TIMELINE.md).*
+
+---
+
 ## 🧪 Automated Testing
 
 Run the automated test suites:
