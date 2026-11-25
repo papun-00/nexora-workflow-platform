@@ -20,6 +20,10 @@ import {
   Sparkles,
   Calendar,
   Layers,
+  KanbanSquare,
+  BarChart3,
+  Check,
+  CheckSquare,
 } from 'lucide-react';
 
 export default function DashboardPage() {
@@ -34,6 +38,7 @@ export default function DashboardPage() {
   const [taskTitle, setTaskTitle] = useState('');
   const [taskProjectId, setTaskProjectId] = useState('');
   const [taskPriority, setTaskPriority] = useState('MEDIUM');
+  const [isCreatingTask, setIsCreatingTask] = useState(false);
 
   useEffect(() => {
     if (!currentWorkspace?.id) return;
@@ -64,6 +69,7 @@ export default function DashboardPage() {
     e.preventDefault();
     if (!taskTitle.trim() || !taskProjectId || !currentWorkspace) return;
 
+    setIsCreatingTask(true);
     try {
       const created = await api.post(`/workspaces/${currentWorkspace.id}/tasks`, {
         title: taskTitle.trim(),
@@ -76,6 +82,8 @@ export default function DashboardPage() {
       setTaskTitle('');
     } catch (err: any) {
       alert(err.message || 'Failed to create task');
+    } finally {
+      setIsCreatingTask(false);
     }
   };
 
@@ -86,148 +94,173 @@ export default function DashboardPage() {
     return 'Good evening';
   };
 
+  const completedCount = metrics?.completedTasks ?? tasks.filter((t) => t.status === 'COMPLETED').length;
+  const inProgressCount = tasks.filter((t) => t.status === 'IN_PROGRESS' || t.status === 'IN_REVIEW').length;
+  const urgentCount = metrics?.overdueTasks ?? tasks.filter((t) => t.priority === 'URGENT' && t.status !== 'COMPLETED').length;
+  const completionRate = metrics?.completionRate ?? (tasks.length > 0 ? Math.round((completedCount / tasks.length) * 100) : 0);
+
   return (
-    <div className="space-y-8">
-      {/* Personalized Greeting Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-6">
-        <div>
-          <div className="inline-flex items-center space-x-2 text-xs font-semibold text-indigo-600 dark:text-indigo-400 mb-1">
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Workspace Intelligence</span>
+    <div className="space-y-8 animate-fade-in">
+      {/* Personalized Greeting Banner */}
+      <div className="relative rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-slate-900/80 p-6 sm:p-8 card-bezel overflow-hidden">
+        {/* Subtle Ambient Glow */}
+        <div className="absolute top-0 right-0 -mt-12 -mr-12 w-96 h-96 bg-indigo-500/10 dark:bg-indigo-500/15 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-2">
+            <div className="inline-flex items-center space-x-2 text-xs font-bold text-indigo-600 dark:text-indigo-400">
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Workspace Mission Control</span>
+              <span className="text-slate-300 dark:text-slate-700">•</span>
+              <span className="text-slate-400 font-mono text-[11px]">{currentWorkspace?.name}</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+              {getGreeting()},{' '}
+              <span className="bg-gradient-to-r from-indigo-600 via-indigo-500 to-violet-500 bg-clip-text text-transparent">
+                {user?.profile?.fullName?.split(' ')[0] || user?.email?.split('@')[0] || 'Team'}
+              </span>
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-xl leading-relaxed">
+              Real-time sprint velocity is running at <span className="font-bold text-indigo-600 dark:text-indigo-400">{completionRate}% completion</span> with {tasks.length} total tasks tracked across active projects.
+            </p>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-            {getGreeting()},{' '}
-            <span className="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">
-              {user?.profile?.fullName?.split(' ')[0] || user?.email?.split('@')[0] || 'Team'}
-            </span>
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Here is your daily workflow velocity and mission status across {currentWorkspace?.name || 'your workspace'}.
-          </p>
-        </div>
 
-        <div className="flex items-center space-x-3">
-          <Button
-            variant="default"
-            onClick={() => setIsTaskModalOpen(true)}
-            disabled={projects.length === 0}
-            className="shadow-sm"
-          >
-            <Plus className="mr-1.5 h-4 w-4" /> Quick Task
-          </Button>
-
-          <Link href="/projects">
-            <Button variant="outline">
-              <FolderKanban className="mr-1.5 h-4 w-4" /> View Projects
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              variant="gradient"
+              onClick={() => setIsTaskModalOpen(true)}
+              disabled={projects.length === 0}
+              className="shadow-sm"
+            >
+              <Plus className="mr-1.5 h-4 w-4" /> Quick Task
             </Button>
-          </Link>
+
+            <Link href="/kanban">
+              <Button variant="outline" className="shadow-sm">
+                <KanbanSquare className="mr-1.5 h-4 w-4 text-indigo-500" /> Open Kanban
+              </Button>
+            </Link>
+          </div>
         </div>
       </div>
 
-      {/* METRICS STATS CARDS */}
+      {/* METRIC VELOCITY CARDS */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
+        {/* Active Projects */}
+        <Card className="hover:border-indigo-500/40 transition-all">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Active Projects
-            </CardTitle>
-            <FolderKanban className="h-4 w-4 text-indigo-500" />
+            </span>
+            <div className="h-7 w-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+              <FolderKanban className="h-4 w-4" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-slate-900 dark:text-white">
+            <div className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
               {metrics?.activeProjects ?? projects.filter((p) => p.status === 'ACTIVE').length}
             </div>
-            <p className="text-xs text-slate-500 mt-1">
-              {metrics?.totalProjects ?? projects.length} total managed
-            </p>
+            <div className="flex items-center text-xs text-slate-500 mt-1">
+              <span>{projects.length} total managed in workspace</span>
+            </div>
           </CardContent>
         </Card>
 
-        <Card>
+        {/* Completed Tasks */}
+        <Card className="hover:border-emerald-500/40 transition-all">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Completed Tasks
-            </CardTitle>
-            <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+            </span>
+            <div className="h-7 w-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+              <CheckCircle2 className="h-4 w-4" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
-              {metrics?.completedTasks ?? tasks.filter((t) => t.status === 'COMPLETED').length}
+            <div className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 tracking-tight">
+              {completedCount}
             </div>
-            <p className="text-xs text-slate-500 mt-1">
-              {metrics?.completionRate ?? 0}% overall completion rate
-            </p>
+            <div className="flex items-center text-xs text-emerald-600 dark:text-emerald-400 font-medium mt-1">
+              <TrendingUp className="h-3 w-3 mr-1" />
+              <span>{completionRate}% overall sprint completion</span>
+            </div>
           </CardContent>
         </Card>
 
-        <Card>
+        {/* In Progress */}
+        <Card className="hover:border-purple-500/40 transition-all">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Tasks In Progress
-            </CardTitle>
-            <Clock className="h-4 w-4 text-purple-500" />
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              In Development
+            </span>
+            <div className="h-7 w-7 rounded-lg bg-purple-50 dark:bg-purple-950/60 flex items-center justify-center text-purple-600 dark:text-purple-400">
+              <Clock className="h-4 w-4" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-slate-900 dark:text-white">
-              {tasks.filter((t) => t.status === 'IN_PROGRESS' || t.status === 'IN_REVIEW').length}
+            <div className="text-2xl font-extrabold text-purple-600 dark:text-purple-400 tracking-tight">
+              {inProgressCount}
             </div>
-            <p className="text-xs text-slate-500 mt-1">
-              Under active development
-            </p>
+            <div className="text-xs text-slate-500 mt-1">
+              <span>Under active development & review</span>
+            </div>
           </CardContent>
         </Card>
 
-        <Card>
+        {/* Overdue / Urgent */}
+        <Card className="hover:border-red-500/40 transition-all">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Overdue / Urgent
-            </CardTitle>
-            <AlertCircle className="h-4 w-4 text-red-500" />
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Urgent / Blockers
+            </span>
+            <div className="h-7 w-7 rounded-lg bg-red-50 dark:bg-red-950/60 flex items-center justify-center text-red-600 dark:text-red-400">
+              <AlertCircle className="h-4 w-4" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-600 dark:text-red-400">
-              {metrics?.overdueTasks ?? tasks.filter((t) => t.priority === 'URGENT' && t.status !== 'COMPLETED').length}
+            <div className="text-2xl font-extrabold text-red-600 dark:text-red-400 tracking-tight">
+              {urgentCount}
             </div>
-            <p className="text-xs text-slate-500 mt-1">
-              Requires immediate attention
-            </p>
+            <div className="text-xs text-red-500 font-medium mt-1">
+              <span>Requires immediate sprint attention</span>
+            </div>
           </CardContent>
         </Card>
       </div>
 
-      {/* ACTIVE PROJECTS & UPCOMING TASKS */}
+      {/* ACTIVE PROJECTS & ACTIONABLE RECENT TASKS */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Projects Column */}
+        {/* Projects Column (2 cols) */}
         <div className="lg:col-span-2 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center">
-              <FolderKanban className="h-5 w-5 mr-2 text-indigo-500" />
-              Active Projects
-            </h2>
-            <Link href="/projects" className="text-xs font-semibold text-indigo-600 hover:text-indigo-500 flex items-center">
-              View all <ArrowRight className="ml-1 h-3.5 w-3.5" />
+            <div className="flex items-center space-x-2">
+              <FolderKanban className="h-4 w-4 text-indigo-500" />
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">Active Projects</h2>
+            </div>
+            <Link href="/projects" className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center">
+              View all projects <ArrowRight className="ml-1 h-3.5 w-3.5" />
             </Link>
           </div>
 
           {projects.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-800 p-8 text-center bg-white dark:bg-slate-900/40">
+            <Card className="p-8 text-center border-dashed">
               <FolderKanban className="h-8 w-8 text-slate-400 mx-auto mb-2" />
-              <p className="text-sm font-medium text-slate-700 dark:text-slate-300">No projects created yet</p>
+              <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">No projects created yet</p>
               <p className="text-xs text-slate-500 mb-4">Start by creating your first team project.</p>
               <Link href="/projects">
                 <Button size="sm" variant="gradient">Create Project</Button>
               </Link>
-            </div>
+            </Card>
           ) : (
             <div className="space-y-3">
               {projects.slice(0, 4).map((p) => (
-                <div
+                <Card
                   key={p.id}
-                  className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm hover:border-indigo-500/40 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  className="p-4 hover:border-indigo-500/40 hover:shadow-md transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
-                  <div className="space-y-1">
+                  <div className="space-y-1.5 flex-1 truncate">
                     <div className="flex items-center space-x-2">
-                      <span className="font-semibold text-slate-900 dark:text-white text-sm">{p.name}</span>
+                      <span className="font-bold text-slate-900 dark:text-white text-sm truncate">{p.name}</span>
                       <Badge variant={p.status === 'ACTIVE' ? 'success' : 'secondary'} className="text-[10px]">
                         {p.status}
                       </Badge>
@@ -235,14 +268,14 @@ export default function DashboardPage() {
                         {p.priority}
                       </Badge>
                     </div>
-                    <p className="text-xs text-slate-500 line-clamp-1">{p.description || 'No description'}</p>
+                    <p className="text-xs text-slate-500 line-clamp-1">{p.description || 'No description provided'}</p>
                   </div>
 
                   <div className="flex items-center space-x-6 sm:shrink-0">
                     <div className="w-28 text-right">
-                      <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">{p.progress}% Complete</div>
+                      <div className="text-xs font-bold text-slate-700 dark:text-slate-300">{p.progress}% Complete</div>
                       <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full mt-1 overflow-hidden">
-                        <div className="bg-indigo-600 h-1.5 rounded-full" style={{ width: `${p.progress}%` }} />
+                        <div className="bg-indigo-600 h-1.5 rounded-full transition-all" style={{ width: `${p.progress}%` }} />
                       </div>
                     </div>
 
@@ -252,38 +285,38 @@ export default function DashboardPage() {
                       </Button>
                     </Link>
                   </div>
-                </div>
+                </Card>
               ))}
             </div>
           )}
         </div>
 
-        {/* Actionable Tasks Column */}
+        {/* Actionable Tasks Column (1 col) */}
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center">
-              <Calendar className="h-5 w-5 mr-2 text-violet-500" />
-              Recent Tasks
-            </h2>
-            <Link href="/kanban" className="text-xs font-semibold text-indigo-600 hover:text-indigo-500 flex items-center">
+            <div className="flex items-center space-x-2">
+              <CheckSquare className="h-4 w-4 text-violet-500" />
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">Recent Tasks</h2>
+            </div>
+            <Link href="/kanban" className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center">
               Kanban <ArrowRight className="ml-1 h-3.5 w-3.5" />
             </Link>
           </div>
 
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm space-y-3">
+          <Card className="p-4 space-y-3">
             {tasks.length === 0 ? (
-              <p className="text-xs text-slate-500 text-center py-6">No tasks logged yet</p>
+              <p className="text-xs text-slate-500 text-center py-6">No tasks logged in this workspace yet</p>
             ) : (
               tasks.slice(0, 5).map((t) => (
                 <div
                   key={t.id}
-                  className="p-3 rounded-lg border border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-950/40 hover:bg-slate-100/50 dark:hover:bg-slate-800/40 transition-colors"
+                  className="p-3 rounded-xl border border-slate-100 dark:border-white/[0.06] bg-slate-50/50 dark:bg-slate-950/40 hover:bg-slate-100/60 dark:hover:bg-slate-800/40 transition-colors"
                 >
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-start justify-between gap-2">
                     <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 line-clamp-1">
                       {t.title}
                     </span>
-                    <Badge variant={t.status === 'COMPLETED' ? 'success' : 'default'} className="text-[10px]">
+                    <Badge variant={t.status === 'COMPLETED' ? 'success' : 'default'} className="text-[10px] shrink-0">
                       {t.status}
                     </Badge>
                   </div>
@@ -291,16 +324,18 @@ export default function DashboardPage() {
                     <span className={t.priority === 'URGENT' ? 'text-red-500 font-bold' : ''}>
                       {t.priority}
                     </span>
-                    <span>{t.subtasks?.length ? `${t.subtasks.filter((s: any) => s.isCompleted).length}/${t.subtasks.length} subtasks` : '0 subtasks'}</span>
+                    <span>
+                      {t.subtasks?.length ? `${t.subtasks.filter((s: any) => s.isCompleted).length}/${t.subtasks.length} subtasks` : '0 subtasks'}
+                    </span>
                   </div>
                 </div>
               ))
             )}
-          </div>
+          </Card>
         </div>
       </div>
 
-      {/* Create Task Modal */}
+      {/* Quick Task Creation Modal */}
       <Modal
         isOpen={isTaskModalOpen}
         onClose={() => setIsTaskModalOpen(false)}
@@ -328,7 +363,7 @@ export default function DashboardPage() {
             <select
               value={taskProjectId}
               onChange={(e) => setTaskProjectId(e.target.value)}
-              className="mt-1 flex h-10 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
+              className="mt-1 flex h-10 w-full rounded-lg border border-slate-200 dark:border-white/[0.12] bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
               required
             >
               <option value="">Select project...</option>
@@ -345,7 +380,7 @@ export default function DashboardPage() {
             <select
               value={taskPriority}
               onChange={(e) => setTaskPriority(e.target.value)}
-              className="mt-1 flex h-10 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
+              className="mt-1 flex h-10 w-full rounded-lg border border-slate-200 dark:border-white/[0.12] bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
               <option value="LOW">Low</option>
               <option value="MEDIUM">Medium</option>
@@ -358,7 +393,7 @@ export default function DashboardPage() {
             <Button variant="outline" type="button" onClick={() => setIsTaskModalOpen(false)}>
               Cancel
             </Button>
-            <Button variant="gradient" type="submit">
+            <Button variant="gradient" type="submit" isLoading={isCreatingTask}>
               Create Task
             </Button>
           </div>

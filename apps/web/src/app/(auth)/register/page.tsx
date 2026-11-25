@@ -42,31 +42,31 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-center py-12 sm:px-6 lg:px-8 bg-slate-50 dark:bg-slate-950">
+    <div className="min-h-screen flex flex-col justify-center py-12 sm:px-6 lg:px-8 bg-slate-50 dark:bg-slate-950 bg-grid-pattern">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <Link href="/" className="inline-flex items-center space-x-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/30">
+        <Link href="/" className="inline-flex items-center space-x-2.5 group">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-500 text-white shadow-md shadow-indigo-500/30 group-hover:shadow-indigo-500/50 transition-all">
             <Layers className="h-6 w-6" />
           </div>
-          <span className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <span className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
             NEXORA
           </span>
         </Link>
-        <h2 className="mt-6 text-2xl font-extrabold text-slate-900 dark:text-white">
+        <h2 className="mt-6 text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
           Create your account
         </h2>
-        <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+        <p className="mt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
           Already have an account?{' '}
-          <Link href="/login" className="font-medium text-indigo-600 hover:text-indigo-500">
+          <Link href="/login" className="font-semibold text-indigo-600 hover:text-indigo-500 dark:text-indigo-400">
             Sign in
           </Link>
         </p>
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white dark:bg-slate-900 py-8 px-4 shadow-xl sm:rounded-2xl sm:px-10 border border-slate-200 dark:border-slate-800">
+        <div className="bg-white dark:bg-slate-900 py-8 px-6 shadow-xl sm:rounded-2xl sm:px-10 border border-slate-200 dark:border-white/[0.08] card-bezel">
           {error && (
-            <div className="mb-4 rounded-lg bg-red-50 dark:bg-red-950/40 p-3 text-sm text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/50">
+            <div className="mb-4 rounded-xl bg-red-50 dark:bg-red-950/40 p-3.5 text-xs text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/50 font-medium">
               {error}
             </div>
           )}
