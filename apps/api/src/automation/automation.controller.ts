@@ -10,10 +10,11 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { AutomationService } from './automation.service';
+import { CreateRuleDto } from './dto/create-rule.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { WorkspaceGuard } from '../common/guards/workspace.guard';
 import { WorkspaceRoles } from '../common/decorators/workspace-role.decorator';
-import { WorkspaceRole, AutomationTrigger } from '@nexora/shared';
+import { WorkspaceRole } from '@nexora/shared';
 
 @ApiTags('Workflow Automation')
 @ApiBearerAuth()
@@ -27,15 +28,9 @@ export class AutomationController {
   @ApiOperation({ summary: 'Create a Trigger-Condition-Action automation rule' })
   async createRule(
     @Param('workspaceId') workspaceId: string,
-    @Body() body: {
-      name: string;
-      description?: string;
-      trigger: AutomationTrigger;
-      conditions: any[];
-      actions: any[];
-    },
+    @Body() dto: CreateRuleDto,
   ) {
-    return this.automationService.createRule(workspaceId, body);
+    return this.automationService.createRule(workspaceId, dto);
   }
 
   @Get('rules')

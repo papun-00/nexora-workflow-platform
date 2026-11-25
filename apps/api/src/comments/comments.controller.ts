@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { CommentsService } from './comments.service';
+import { CreateCommentDto } from './dto/create-comment.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 
@@ -23,10 +24,10 @@ export class CommentsController {
   @ApiOperation({ summary: 'Add a new comment to a task' })
   async create(
     @Param('taskId') taskId: string,
-    @Body('content') content: string,
+    @Body() dto: CreateCommentDto,
     @CurrentUser('id') userId: string,
   ) {
-    return this.commentsService.create(taskId, userId, content);
+    return this.commentsService.create(taskId, userId, dto.content);
   }
 
   @Get()

@@ -150,7 +150,30 @@ export class AuthService {
         where: { tokenHash },
       });
 
-      if (!storedToken || storedToken.isRevoked || storedToken.expiresAt < new Date()) {
+      // Defensive Security: OAuth 2.0 Refresh Token Reuse / Replay Attack Detection
+      if (storedToken && storedToken.isRevoked) {
+        this.logger.warn(`Security alert: Revoked refresh token reuse attempted by user ${storedToken.userId}. Revoking all sessions.`);
+        await this.prisma.refreshToken.updateMany({
+          where: { userId: storedToken.userId },
+          data: { isRevoked: true },
+        });
+        try {
+          await this.prisma.auditLog.create({
+            data: {
+              userId: storedToken.userId,
+              action: AuditAction.SYSTEM_SETTING_CHANGED,
+              ipAddress: ip,
+              userAgent,
+              resource: 'POST /api/v1/auth/refresh (TOKEN_REUSE_DETECTED)',
+            },
+          });
+        } catch {
+          // Non-blocking audit log
+        }
+        throw new UnauthorizedException('Security alert: Refresh token reuse detected. All sessions revoked.');
+      }
+
+      if (!storedToken || storedToken.expiresAt < new Date()) {
         throw new UnauthorizedException('Refresh token is invalid or has expired');
       }
 
@@ -170,6 +193,9 @@ export class AuthService {
 
       return await this.generateTokens(user.id, user.email, user.systemRole as any, ip, userAgent);
     } catch (err: any) {
+      if (err?.name === 'UnauthorizedException' || err instanceof UnauthorizedException) {
+        throw err;
+      }
       throw new UnauthorizedException('Invalid or expired refresh token');
     }
   }

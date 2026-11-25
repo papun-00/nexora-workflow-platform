@@ -125,4 +125,50 @@ describe('AuthService', () => {
       expect(result.user.id).toBe('user-id');
     });
   });
+
+  describe('refreshTokens', () => {
+    it('should detect reuse of a revoked token, revoke all sessions, and raise security alert', async () => {
+      jwtService.verify.mockReturnValue({ sub: 'compromised-user-id' });
+      prisma.refreshToken.findUnique.mockResolvedValue({
+        id: 'revoked-token-id',
+        userId: 'compromised-user-id',
+        isRevoked: true,
+        expiresAt: new Date(Date.now() + 100000),
+      });
+
+      await expect(
+        service.refreshTokens('already.revoked.jwt'),
+      ).rejects.toThrow('Security alert: Refresh token reuse detected. All sessions revoked.');
+
+      expect(prisma.refreshToken.updateMany).toHaveBeenCalledWith({
+        where: { userId: 'compromised-user-id' },
+        data: { isRevoked: true },
+      });
+    });
+
+    it('should rotate valid refresh token, revoke previous token, and issue fresh pair', async () => {
+      jwtService.verify.mockReturnValue({ sub: 'valid-user-id' });
+      prisma.refreshToken.findUnique.mockResolvedValue({
+        id: 'active-token-id',
+        userId: 'valid-user-id',
+        isRevoked: false,
+        expiresAt: new Date(Date.now() + 100000),
+      });
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'valid-user-id',
+        email: 'alex@nexora.io',
+        isActive: true,
+        systemRole: 'USER',
+      });
+
+      const tokens = await service.refreshTokens('valid.active.jwt');
+
+      expect(prisma.refreshToken.update).toHaveBeenCalledWith({
+        where: { id: 'active-token-id' },
+        data: { isRevoked: true },
+      });
+      expect(tokens).toHaveProperty('accessToken');
+      expect(tokens).toHaveProperty('refreshToken');
+    });
+  });
 });

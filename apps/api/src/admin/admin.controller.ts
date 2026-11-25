@@ -12,6 +12,7 @@ import { AdminService } from './admin.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { SystemRole } from '@nexora/shared';
 
 @ApiTags('Super Admin Administration')
@@ -37,19 +38,21 @@ export class AdminController {
   @Patch('users/:id/status')
   @ApiOperation({ summary: 'Activate or suspend user account' })
   async toggleUserStatus(
+    @CurrentUser('id') currentAdminId: string,
     @Param('id') userId: string,
     @Body('isActive') isActive: boolean,
   ) {
-    return this.adminService.toggleUserStatus(userId, isActive);
+    return this.adminService.toggleUserStatus(currentAdminId, userId, isActive);
   }
 
   @Patch('users/:id/role')
   @ApiOperation({ summary: 'Promote or demote user system role' })
   async changeUserRole(
+    @CurrentUser('id') currentAdminId: string,
     @Param('id') userId: string,
     @Body('systemRole') systemRole: SystemRole,
   ) {
-    return this.adminService.changeUserRole(userId, systemRole);
+    return this.adminService.changeUserRole(currentAdminId, userId, systemRole);
   }
 
   @Get('workspaces')

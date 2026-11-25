@@ -1,6 +1,7 @@
 import { Controller, Get, Patch, Body, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { UsersService } from './users.service';
+import { UpdateProfileDto, UpdatePreferencesDto } from './dto/update-user.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 
@@ -21,29 +22,17 @@ export class UsersController {
   @ApiOperation({ summary: 'Update personal profile details' })
   async updateProfile(
     @CurrentUser('id') userId: string,
-    @Body() body: {
-      fullName?: string;
-      jobTitle?: string;
-      bio?: string;
-      avatarUrl?: string;
-      phoneNumber?: string;
-      timezone?: string;
-    },
+    @Body() dto: UpdateProfileDto,
   ) {
-    return this.usersService.updateProfile(userId, body);
+    return this.usersService.updateProfile(userId, dto);
   }
 
   @Patch('preferences')
   @ApiOperation({ summary: 'Update user settings and theme preferences' })
   async updatePreferences(
     @CurrentUser('id') userId: string,
-    @Body() body: {
-      theme?: string;
-      emailNotifications?: boolean;
-      pushNotifications?: boolean;
-      taskAssignmentNotifications?: boolean;
-    },
+    @Body() dto: UpdatePreferencesDto,
   ) {
-    return this.usersService.updatePreferences(userId, body);
+    return this.usersService.updatePreferences(userId, dto);
   }
 }

@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { SystemRole } from '@nexora/shared';
 
@@ -65,14 +65,20 @@ export class AdminService {
     });
   }
 
-  async toggleUserStatus(userId: string, isActive: boolean) {
+  async toggleUserStatus(currentAdminId: string, userId: string, isActive: boolean) {
+    if (currentAdminId === userId && !isActive) {
+      throw new BadRequestException('Security protection: You cannot suspend your own Administrator account');
+    }
     return this.prisma.user.update({
       where: { id: userId },
       data: { isActive },
     });
   }
 
-  async changeUserRole(userId: string, systemRole: SystemRole) {
+  async changeUserRole(currentAdminId: string, userId: string, systemRole: SystemRole) {
+    if (currentAdminId === userId && systemRole !== SystemRole.SUPER_ADMIN) {
+      throw new BadRequestException('Security protection: You cannot demote your own Super Admin role');
+    }
     return this.prisma.user.update({
       where: { id: userId },
       data: { systemRole },
