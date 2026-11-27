@@ -1,0 +1,34 @@
+services:
+  # NEXORA Backend REST & WebSocket API
+  - type: web
+    name: nexora-api
+    runtime: node
+    plan: starter
+    region: oregon
+    rootDir: .
+    buildCommand: pnpm --filter @nexora/shared build && pnpm prisma:generate && pnpm --filter @nexora/api build
+    startCommand: cd apps/api && npx prisma migrate deploy && node dist/src/main
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: DATABASE_URL
+        fromDatabase:
+          name: nexora-db
+          property: connectionString
+      - key: REDIS_HOST
+        value: localhost
+      - key: REDIS_PORT
+        value: 6379
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+
+databases:
+  # Managed PostgreSQL Database
+  - name: nexora-db
+    plan: starter
+    databaseName: nexora_db
+    user: nexora_user

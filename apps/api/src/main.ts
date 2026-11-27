@@ -21,8 +21,9 @@ async function bootstrap() {
   app.setGlobalPrefix('api/v1');
 
   // Security: CORS configuration
-  const allowedOrigins = process.env.APP_URL
-    ? process.env.APP_URL.split(',').map((url) => url.trim())
+  const allowedOriginsEnv = process.env.CORS_ORIGIN || process.env.APP_URL;
+  const allowedOrigins = allowedOriginsEnv
+    ? allowedOriginsEnv.split(',').map((url) => url.trim())
     : ['http://localhost:3000'];
 
   app.enableCors({
@@ -70,8 +71,8 @@ async function bootstrap() {
   SwaggerModule.setup('api/docs', app, document);
 
   const port = process.env.PORT || 4000;
-  await app.listen(port);
-  logger.log(`🚀 NEXORA Backend API is running on: http://localhost:${port}/api/v1`);
+  await app.listen(port, '0.0.0.0');
+  logger.log(`🚀 NEXORA Backend API is running on: http://0.0.0.0:${port}/api/v1`);
   logger.log(`📚 Interactive OpenAPI Docs: http://localhost:${port}/api/docs`);
 }
 
