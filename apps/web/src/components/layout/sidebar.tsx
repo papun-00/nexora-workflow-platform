@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
@@ -91,15 +92,21 @@ export function Sidebar({ isMobileOpen = false, onMobileClose }: SidebarProps) {
       >
         {/* Workspace Switcher Header */}
         <div className="flex h-16 items-center justify-between border-b border-slate-200/80 dark:border-white/[0.08] px-3.5">
-          {!isCollapsed && (
+          {isCollapsed ? (
+            <div className="w-full flex items-center justify-center">
+              <div className="h-8 w-8 rounded-xl overflow-hidden shadow-sm shadow-indigo-500/30">
+                <Image src="/logo.png" alt="NEXORA" width={32} height={32} className="h-full w-full object-cover" />
+              </div>
+            </div>
+          ) : (
             <div className="relative flex-1 mr-2">
               <button
                 onClick={() => setIsWorkspaceMenuOpen(!isWorkspaceMenuOpen)}
                 className="flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-left text-sm font-semibold text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-900/80 transition-colors border border-transparent hover:border-slate-200 dark:hover:border-white/[0.08]"
               >
                 <div className="flex items-center space-x-2.5 truncate">
-                  <div className="h-7 w-7 rounded-lg bg-gradient-to-tr from-indigo-600 to-violet-600 text-white flex items-center justify-center font-bold text-xs uppercase shadow-sm shadow-indigo-500/30 shrink-0">
-                    {currentWorkspace?.name ? currentWorkspace.name[0] : 'N'}
+                  <div className="h-7 w-7 rounded-lg overflow-hidden shadow-sm shadow-indigo-500/30 shrink-0">
+                    <Image src="/logo.png" alt="NEXORA" width={28} height={28} className="h-full w-full object-cover" />
                   </div>
                   <div className="truncate text-left">
                     <div className="truncate text-xs font-bold leading-tight text-slate-900 dark:text-slate-100">

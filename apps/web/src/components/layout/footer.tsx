@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
-import { Layers, ShieldCheck, Activity, Terminal, ArrowUpRight } from 'lucide-react';
+import Image from 'next/image';
+import { ShieldCheck, Activity, Terminal, ArrowUpRight } from 'lucide-react';
 
 export function Footer() {
   return (
@@ -10,8 +11,8 @@ export function Footer() {
           {/* Brand & Mission */}
           <div className="space-y-4 md:col-span-1">
             <div className="flex items-center space-x-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-500 text-white shadow-sm shadow-indigo-500/30">
-                <Layers className="h-4 w-4" />
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl overflow-hidden shadow-sm shadow-indigo-500/30">
+                <Image src="/logo.png" alt="NEXORA Logo" width={32} height={32} className="h-full w-full object-cover" />
               </div>
               <span className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white">
                 NEXORA

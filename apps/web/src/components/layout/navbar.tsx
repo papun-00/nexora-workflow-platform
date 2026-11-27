@@ -2,9 +2,10 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useTheme } from 'next-themes';
-import { Layers, Moon, Sun, ArrowRight, Menu, X, Sparkles } from 'lucide-react';
+import { Moon, Sun, ArrowRight, Menu, X, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -24,10 +25,17 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-50 w-full px-4 sm:px-6 lg:px-8 pt-3 pb-2 pointer-events-none">
       <div className="max-w-7xl mx-auto flex h-14 items-center justify-between px-4 sm:px-6 rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-white/85 dark:bg-slate-950/80 backdrop-blur-xl shadow-sm card-bezel pointer-events-auto">
-        {/* Brand Logo with concentric squircle icon */}
+        {/* Brand Logo with authentic NEXORA app icon */}
         <Link href="/" className="flex items-center space-x-2.5 group">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-500 text-white shadow-sm shadow-indigo-500/25 group-hover:scale-105 group-hover:shadow-indigo-500/40 transition-all duration-200">
-            <Layers className="h-4 w-4" />
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl overflow-hidden shadow-sm shadow-indigo-500/25 group-hover:scale-105 transition-all duration-200">
+            <Image
+              src="/logo.png"
+              alt="NEXORA Logo"
+              width={32}
+              height={32}
+              className="h-full w-full object-cover"
+              priority
+            />
           </div>
           <div className="flex items-center space-x-1.5">
             <span className="text-base font-extrabold tracking-tight bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-800 dark:from-white dark:via-slate-100 dark:to-slate-300 bg-clip-text text-transparent">
