@@ -101,131 +101,135 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-8 animate-fade-in">
-      {/* Personalized Greeting Banner */}
-      <div className="relative rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-slate-900/80 p-6 sm:p-8 card-bezel overflow-hidden">
-        {/* Subtle Ambient Glow */}
-        <div className="absolute top-0 right-0 -mt-12 -mr-12 w-96 h-96 bg-indigo-500/10 dark:bg-indigo-500/15 rounded-full blur-3xl pointer-events-none" />
+      {/* Personalized Greeting Banner with Doppelrand Structure */}
+      <div className="doppelrand-shell">
+        <div className="doppelrand-core p-6 sm:p-8 relative overflow-hidden">
+          {/* Subtle Ambient Radial Glow */}
+          <div className="absolute top-0 right-0 -mt-10 -mr-10 w-96 h-96 bg-indigo-500/10 dark:bg-indigo-500/15 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center space-x-2 text-xs font-bold text-indigo-600 dark:text-indigo-400">
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>Workspace Mission Control</span>
-              <span className="text-slate-300 dark:text-slate-700">•</span>
-              <span className="text-slate-400 font-mono text-[11px]">{currentWorkspace?.name}</span>
+          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="space-y-2">
+              <div className="inline-flex items-center space-x-2 text-xs font-bold text-indigo-600 dark:text-indigo-400">
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Workspace Mission Control</span>
+                <span className="text-slate-300 dark:text-slate-700">•</span>
+                <span className="text-slate-400 font-mono text-[11px]">{currentWorkspace?.name}</span>
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                {getGreeting()},{' '}
+                <span className="bg-gradient-to-r from-indigo-600 via-indigo-500 to-violet-500 bg-clip-text text-transparent">
+                  {user?.profile?.fullName?.split(' ')[0] || user?.email?.split('@')[0] || 'Team'}
+                </span>
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-xl leading-relaxed">
+                Real-time sprint velocity is running at <span className="font-bold text-indigo-600 dark:text-indigo-400">{completionRate}% completion</span> with {tasks.length} total tasks tracked across active projects.
+              </p>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-              {getGreeting()},{' '}
-              <span className="bg-gradient-to-r from-indigo-600 via-indigo-500 to-violet-500 bg-clip-text text-transparent">
-                {user?.profile?.fullName?.split(' ')[0] || user?.email?.split('@')[0] || 'Team'}
-              </span>
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-xl leading-relaxed">
-              Real-time sprint velocity is running at <span className="font-bold text-indigo-600 dark:text-indigo-400">{completionRate}% completion</span> with {tasks.length} total tasks tracked across active projects.
-            </p>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              variant="gradient"
-              onClick={() => setIsTaskModalOpen(true)}
-              disabled={projects.length === 0}
-              className="shadow-sm"
-            >
-              <Plus className="mr-1.5 h-4 w-4" /> Quick Task
-            </Button>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                onClick={() => setIsTaskModalOpen(true)}
+                disabled={projects.length === 0}
+                className="group relative inline-flex h-9 items-center justify-center rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 pl-3.5 pr-2 text-xs font-semibold text-white shadow-sm shadow-indigo-600/30 hover:shadow-indigo-600/50 hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50 disabled:pointer-events-none"
+              >
+                <span>Quick Task</span>
+                <span className="ml-2 inline-flex h-5 w-5 items-center justify-center rounded-lg bg-white/20 text-white transition-transform group-hover:rotate-90">
+                  <Plus className="h-3.5 w-3.5" />
+                </span>
+              </button>
 
-            <Link href="/kanban">
-              <Button variant="outline" className="shadow-sm">
-                <KanbanSquare className="mr-1.5 h-4 w-4 text-indigo-500" /> Open Kanban
-              </Button>
-            </Link>
+              <Link href="/kanban">
+                <Button variant="outline" size="sm" className="h-9 rounded-xl shadow-sm text-xs font-semibold">
+                  <KanbanSquare className="mr-1.5 h-3.5 w-3.5 text-indigo-500" /> Open Kanban
+                </Button>
+              </Link>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* METRIC VELOCITY CARDS */}
+      {/* METRIC VELOCITY CARDS (DOPPELRAND) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Active Projects */}
-        <Card className="hover:border-indigo-500/40 transition-all">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Active Projects
-            </span>
-            <div className="h-7 w-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-              <FolderKanban className="h-4 w-4" />
+        <div className="doppelrand-shell group hover:scale-[1.01] transition-spring">
+          <div className="doppelrand-core p-5 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Active Projects
+              </span>
+              <div className="h-8 w-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/60 dark:border-indigo-800/60 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                <FolderKanban className="h-4 w-4" />
+              </div>
             </div>
-          </CardHeader>
-          <CardContent>
             <div className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
               {metrics?.activeProjects ?? projects.filter((p) => p.status === 'ACTIVE').length}
             </div>
-            <div className="flex items-center text-xs text-slate-500 mt-1">
+            <div className="flex items-center text-xs text-slate-500">
               <span>{projects.length} total managed in workspace</span>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
         {/* Completed Tasks */}
-        <Card className="hover:border-emerald-500/40 transition-all">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Completed Tasks
-            </span>
-            <div className="h-7 w-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-              <CheckCircle2 className="h-4 w-4" />
+        <div className="doppelrand-shell group hover:scale-[1.01] transition-spring">
+          <div className="doppelrand-core p-5 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Completed Tasks
+              </span>
+              <div className="h-8 w-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/60 dark:border-emerald-800/60 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+                <CheckCircle2 className="h-4 w-4" />
+              </div>
             </div>
-          </CardHeader>
-          <CardContent>
             <div className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 tracking-tight">
               {completedCount}
             </div>
-            <div className="flex items-center text-xs text-emerald-600 dark:text-emerald-400 font-medium mt-1">
+            <div className="flex items-center text-xs text-emerald-600 dark:text-emerald-400 font-medium">
               <TrendingUp className="h-3 w-3 mr-1" />
               <span>{completionRate}% overall sprint completion</span>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
         {/* In Progress */}
-        <Card className="hover:border-purple-500/40 transition-all">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              In Development
-            </span>
-            <div className="h-7 w-7 rounded-lg bg-purple-50 dark:bg-purple-950/60 flex items-center justify-center text-purple-600 dark:text-purple-400">
-              <Clock className="h-4 w-4" />
+        <div className="doppelrand-shell group hover:scale-[1.01] transition-spring">
+          <div className="doppelrand-core p-5 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                In Development
+              </span>
+              <div className="h-8 w-8 rounded-xl bg-purple-50 dark:bg-purple-950/60 border border-purple-200/60 dark:border-purple-800/60 flex items-center justify-center text-purple-600 dark:text-purple-400">
+                <Clock className="h-4 w-4" />
+              </div>
             </div>
-          </CardHeader>
-          <CardContent>
             <div className="text-2xl font-extrabold text-purple-600 dark:text-purple-400 tracking-tight">
               {inProgressCount}
             </div>
-            <div className="text-xs text-slate-500 mt-1">
+            <div className="text-xs text-slate-500">
               <span>Under active development & review</span>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
         {/* Overdue / Urgent */}
-        <Card className="hover:border-red-500/40 transition-all">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Urgent / Blockers
-            </span>
-            <div className="h-7 w-7 rounded-lg bg-red-50 dark:bg-red-950/60 flex items-center justify-center text-red-600 dark:text-red-400">
-              <AlertCircle className="h-4 w-4" />
+        <div className="doppelrand-shell group hover:scale-[1.01] transition-spring">
+          <div className="doppelrand-core p-5 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Urgent / Blockers
+              </span>
+              <div className="h-8 w-8 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200/60 dark:border-red-800/60 flex items-center justify-center text-red-600 dark:text-red-400">
+                <AlertCircle className="h-4 w-4" />
+              </div>
             </div>
-          </CardHeader>
-          <CardContent>
             <div className="text-2xl font-extrabold text-red-600 dark:text-red-400 tracking-tight">
               {urgentCount}
             </div>
-            <div className="text-xs text-red-500 font-medium mt-1">
+            <div className="text-xs text-red-500 font-medium">
               <span>Requires immediate sprint attention</span>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
 
       {/* ACTIVE PROJECTS & ACTIONABLE RECENT TASKS */}
@@ -235,7 +239,7 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
               <FolderKanban className="h-4 w-4 text-indigo-500" />
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">Active Projects</h2>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">Active Projects</h2>
             </div>
             <Link href="/projects" className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center">
               View all projects <ArrowRight className="ml-1 h-3.5 w-3.5" />
@@ -243,49 +247,53 @@ export default function DashboardPage() {
           </div>
 
           {projects.length === 0 ? (
-            <Card className="p-8 text-center border-dashed">
-              <FolderKanban className="h-8 w-8 text-slate-400 mx-auto mb-2" />
-              <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">No projects created yet</p>
-              <p className="text-xs text-slate-500 mb-4">Start by creating your first team project.</p>
-              <Link href="/projects">
-                <Button size="sm" variant="gradient">Create Project</Button>
-              </Link>
-            </Card>
+            <div className="doppelrand-shell">
+              <div className="doppelrand-core p-8 text-center border-dashed">
+                <FolderKanban className="h-8 w-8 text-slate-400 mx-auto mb-2" />
+                <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">No projects created yet</p>
+                <p className="text-xs text-slate-500 mb-4">Start by creating your first team project.</p>
+                <Link href="/projects">
+                  <Button size="sm" variant="gradient">Create Project</Button>
+                </Link>
+              </div>
+            </div>
           ) : (
             <div className="space-y-3">
               {projects.slice(0, 4).map((p) => (
-                <Card
+                <div
                   key={p.id}
-                  className="p-4 hover:border-indigo-500/40 hover:shadow-md transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  className="doppelrand-shell group hover:scale-[1.005] transition-spring"
                 >
-                  <div className="space-y-1.5 flex-1 truncate">
-                    <div className="flex items-center space-x-2">
-                      <span className="font-bold text-slate-900 dark:text-white text-sm truncate">{p.name}</span>
-                      <Badge variant={p.status === 'ACTIVE' ? 'success' : 'secondary'} className="text-[10px]">
-                        {p.status}
-                      </Badge>
-                      <Badge variant={p.priority === 'HIGH' || p.priority === 'URGENT' ? 'destructive' : 'default'} className="text-[10px]">
-                        {p.priority}
-                      </Badge>
-                    </div>
-                    <p className="text-xs text-slate-500 line-clamp-1">{p.description || 'No description provided'}</p>
-                  </div>
-
-                  <div className="flex items-center space-x-6 sm:shrink-0">
-                    <div className="w-28 text-right">
-                      <div className="text-xs font-bold text-slate-700 dark:text-slate-300">{p.progress}% Complete</div>
-                      <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full mt-1 overflow-hidden">
-                        <div className="bg-indigo-600 h-1.5 rounded-full transition-all" style={{ width: `${p.progress}%` }} />
+                  <div className="doppelrand-core p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="space-y-1.5 flex-1 truncate">
+                      <div className="flex items-center space-x-2">
+                        <span className="font-bold text-slate-900 dark:text-white text-sm truncate">{p.name}</span>
+                        <Badge variant={p.status === 'ACTIVE' ? 'success' : 'secondary'} className="text-[10px]">
+                          {p.status}
+                        </Badge>
+                        <Badge variant={p.priority === 'HIGH' || p.priority === 'URGENT' ? 'destructive' : 'default'} className="text-[10px]">
+                          {p.priority}
+                        </Badge>
                       </div>
+                      <p className="text-xs text-slate-500 line-clamp-1">{p.description || 'No description provided'}</p>
                     </div>
 
-                    <Link href={`/projects/${p.id}`}>
-                      <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                        <ArrowRight className="h-4 w-4" />
-                      </Button>
-                    </Link>
+                    <div className="flex items-center space-x-6 sm:shrink-0">
+                      <div className="w-28 text-right">
+                        <div className="text-xs font-bold text-slate-700 dark:text-slate-300">{p.progress}% Complete</div>
+                        <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full mt-1 overflow-hidden">
+                          <div className="bg-indigo-600 h-1.5 rounded-full transition-all" style={{ width: `${p.progress}%` }} />
+                        </div>
+                      </div>
+
+                      <Link href={`/projects/${p.id}`}>
+                        <Button variant="ghost" size="sm" className="h-8 w-8 p-0 rounded-lg">
+                          <ArrowRight className="h-4 w-4" />
+                        </Button>
+                      </Link>
+                    </div>
                   </div>
-                </Card>
+                </div>
               ))}
             </div>
           )}
@@ -296,42 +304,44 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
               <CheckSquare className="h-4 w-4 text-violet-500" />
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">Recent Tasks</h2>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">Recent Tasks</h2>
             </div>
             <Link href="/kanban" className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center">
               Kanban <ArrowRight className="ml-1 h-3.5 w-3.5" />
             </Link>
           </div>
 
-          <Card className="p-4 space-y-3">
-            {tasks.length === 0 ? (
-              <p className="text-xs text-slate-500 text-center py-6">No tasks logged in this workspace yet</p>
-            ) : (
-              tasks.slice(0, 5).map((t) => (
-                <div
-                  key={t.id}
-                  className="p-3 rounded-xl border border-slate-100 dark:border-white/[0.06] bg-slate-50/50 dark:bg-slate-950/40 hover:bg-slate-100/60 dark:hover:bg-slate-800/40 transition-colors"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 line-clamp-1">
-                      {t.title}
-                    </span>
-                    <Badge variant={t.status === 'COMPLETED' ? 'success' : 'default'} className="text-[10px] shrink-0">
-                      {t.status}
-                    </Badge>
+          <div className="doppelrand-shell">
+            <div className="doppelrand-core p-4 space-y-3">
+              {tasks.length === 0 ? (
+                <p className="text-xs text-slate-500 text-center py-6">No tasks logged in this workspace yet</p>
+              ) : (
+                tasks.slice(0, 5).map((t) => (
+                  <div
+                    key={t.id}
+                    className="p-3 rounded-xl border border-slate-100 dark:border-white/[0.06] bg-slate-50/50 dark:bg-slate-950/40 hover:bg-slate-100/60 dark:hover:bg-slate-800/40 transition-colors"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 line-clamp-1">
+                        {t.title}
+                      </span>
+                      <Badge variant={t.status === 'COMPLETED' ? 'success' : 'default'} className="text-[10px] shrink-0">
+                        {t.status}
+                      </Badge>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-slate-400 mt-2">
+                      <span className={t.priority === 'URGENT' ? 'text-red-500 font-bold' : ''}>
+                        {t.priority}
+                      </span>
+                      <span>
+                        {t.subtasks?.length ? `${t.subtasks.filter((s: any) => s.isCompleted).length}/${t.subtasks.length} subtasks` : '0 subtasks'}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between text-[11px] text-slate-400 mt-2">
-                    <span className={t.priority === 'URGENT' ? 'text-red-500 font-bold' : ''}>
-                      {t.priority}
-                    </span>
-                    <span>
-                      {t.subtasks?.length ? `${t.subtasks.filter((s: any) => s.isCompleted).length}/${t.subtasks.length} subtasks` : '0 subtasks'}
-                    </span>
-                  </div>
-                </div>
-              ))
-            )}
-          </Card>
+                ))
+              )}
+            </div>
+          </div>
         </div>
       </div>
 
@@ -358,17 +368,19 @@ export default function DashboardPage() {
 
           <div>
             <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Project
+              Assign to Project
             </label>
             <select
               value={taskProjectId}
               onChange={(e) => setTaskProjectId(e.target.value)}
-              className="mt-1 flex h-10 w-full rounded-lg border border-slate-200 dark:border-white/[0.12] bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="mt-1 flex h-10 w-full rounded-lg border border-slate-200 dark:border-white/[0.12] bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
               required
             >
-              <option value="">Select project...</option>
+              <option value="">Select a project...</option>
               {projects.map((p) => (
-                <option key={p.id} value={p.id}>{p.name}</option>
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
               ))}
             </select>
           </div>
@@ -380,7 +392,7 @@ export default function DashboardPage() {
             <select
               value={taskPriority}
               onChange={(e) => setTaskPriority(e.target.value)}
-              className="mt-1 flex h-10 w-full rounded-lg border border-slate-200 dark:border-white/[0.12] bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="mt-1 flex h-10 w-full rounded-lg border border-slate-200 dark:border-white/[0.12] bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
               <option value="LOW">Low</option>
               <option value="MEDIUM">Medium</option>
@@ -389,7 +401,7 @@ export default function DashboardPage() {
             </select>
           </div>
 
-          <div className="flex justify-end space-x-3 pt-2">
+          <div className="flex justify-end space-x-3 pt-3">
             <Button variant="outline" type="button" onClick={() => setIsTaskModalOpen(false)}>
               Cancel
             </Button>

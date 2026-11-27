@@ -22,14 +22,17 @@ import {
   AlertTriangle,
   Layers,
   Sparkles,
+  ArrowRight,
+  Filter,
 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 const COLUMNS = [
-  { id: 'BACKLOG', label: 'Backlog', color: 'border-slate-500 bg-slate-500', glow: 'text-slate-400' },
-  { id: 'TODO', label: 'To Do', color: 'border-blue-500 bg-blue-500', glow: 'text-blue-400' },
-  { id: 'IN_PROGRESS', label: 'In Progress', color: 'border-purple-500 bg-purple-500', glow: 'text-purple-400' },
-  { id: 'IN_REVIEW', label: 'In Review', color: 'border-amber-500 bg-amber-500', glow: 'text-amber-400' },
-  { id: 'COMPLETED', label: 'Completed', color: 'border-emerald-500 bg-emerald-500', glow: 'text-emerald-400' },
+  { id: 'BACKLOG', label: 'Backlog', dotColor: 'bg-slate-400', badgeColor: 'text-slate-400 bg-slate-500/10' },
+  { id: 'TODO', label: 'To Do', dotColor: 'bg-blue-500', badgeColor: 'text-blue-500 bg-blue-500/10' },
+  { id: 'IN_PROGRESS', label: 'In Progress', dotColor: 'bg-purple-500', badgeColor: 'text-purple-500 bg-purple-500/10' },
+  { id: 'IN_REVIEW', label: 'In Review', dotColor: 'bg-amber-500', badgeColor: 'text-amber-500 bg-amber-500/10' },
+  { id: 'COMPLETED', label: 'Completed', dotColor: 'bg-emerald-500', badgeColor: 'text-emerald-500 bg-emerald-500/10' },
 ];
 
 export default function KanbanPage() {
@@ -129,7 +132,7 @@ export default function KanbanPage() {
   return (
     <div className="space-y-6 flex flex-col h-[calc(100vh-8.5rem)] animate-fade-in">
       {/* Top Header & Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/90 dark:border-white/[0.08] pb-4 shrink-0">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-white/[0.08] pb-4 shrink-0">
         <div>
           <div className="inline-flex items-center space-x-2 text-xs font-bold text-indigo-600 dark:text-indigo-400 mb-1">
             <Sparkles className="h-3.5 w-3.5" />
@@ -146,13 +149,13 @@ export default function KanbanPage() {
         <div className="flex flex-wrap items-center gap-2.5">
           {/* Search Input */}
           <div className="relative">
-            <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400 pointer-events-none" />
+            <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400 pointer-events-none" />
             <input
               type="text"
               placeholder="Search tasks..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="h-9 w-40 sm:w-52 rounded-xl border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900/80 pl-8 pr-3 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 shadow-sm"
+              className="h-9 w-40 sm:w-56 rounded-xl border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900/80 pl-8 pr-3 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 shadow-sm"
             />
           </div>
 
@@ -169,16 +172,17 @@ export default function KanbanPage() {
             <option value="URGENT">Urgent</option>
           </select>
 
-          {/* New Task Button */}
-          <Button
-            variant="gradient"
-            size="sm"
+          {/* New Task Button with Button-in-Button Trailing Icon */}
+          <button
             onClick={() => openModalWithStatus('TODO')}
             disabled={projects.length === 0}
-            className="shadow-sm"
+            className="group relative inline-flex h-9 items-center justify-center rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 pl-3.5 pr-2 text-xs font-semibold text-white shadow-sm shadow-indigo-600/30 hover:shadow-indigo-600/50 hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50 disabled:pointer-events-none"
           >
-            <Plus className="mr-1.5 h-3.5 w-3.5" /> Add Task
-          </Button>
+            <span>Add Task</span>
+            <span className="ml-2 inline-flex h-5 w-5 items-center justify-center rounded-lg bg-white/20 text-white transition-transform group-hover:rotate-90">
+              <Plus className="h-3.5 w-3.5" />
+            </span>
+          </button>
         </div>
       </div>
 
@@ -190,32 +194,32 @@ export default function KanbanPage() {
         </div>
       ) : (
         <div className="flex-1 overflow-x-auto pb-4">
-          <div className="flex space-x-4 min-w-[1100px] h-full">
+          <div className="flex space-x-4 min-w-[1150px] h-full">
             {COLUMNS.map((col, colIdx) => {
               const columnTasks = filteredTasks.filter((t) => t.status === col.id);
 
               return (
                 <div
                   key={col.id}
-                  className="flex flex-col w-72 rounded-2xl bg-slate-100/60 dark:bg-slate-900/40 border border-slate-200/80 dark:border-white/[0.06] p-3 h-full shadow-inner"
+                  className="flex flex-col w-72 rounded-2xl bg-slate-100/50 dark:bg-slate-900/40 border border-slate-200/80 dark:border-white/[0.06] p-3 h-full shadow-inner"
                 >
                   {/* Column Header */}
                   <div className="flex items-center justify-between pb-3 border-b border-slate-200/80 dark:border-white/[0.06] mb-3">
                     <div className="flex items-center space-x-2">
-                      <span className={`h-2.5 w-2.5 rounded-full ${col.color}`} />
+                      <span className={`h-2.5 w-2.5 rounded-full ${col.dotColor}`} />
                       <span className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
                         {col.label}
                       </span>
                     </div>
 
                     <div className="flex items-center space-x-1.5">
-                      <Badge variant="secondary" className="text-[11px] h-5 px-2 font-mono">
+                      <Badge variant="secondary" className="text-[10px] h-5 px-2 font-mono">
                         {columnTasks.length}
                       </Badge>
                       <button
                         onClick={() => openModalWithStatus(col.id)}
                         disabled={projects.length === 0}
-                        className="p-1 rounded-md text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-white dark:hover:bg-slate-800 transition-colors"
+                        className="p-1 rounded-lg text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-white dark:hover:bg-slate-800 transition-colors"
                         title={`Add task to ${col.label}`}
                       >
                         <Plus className="h-3.5 w-3.5" />
@@ -240,7 +244,7 @@ export default function KanbanPage() {
                               {task.title}
                             </span>
                             <span
-                              className={`text-[9px] font-extrabold uppercase tracking-wider shrink-0 px-1.5 py-0.5 rounded ${
+                              className={`text-[9px] font-extrabold uppercase tracking-wider shrink-0 px-2 py-0.5 rounded-full ${
                                 task.priority === 'URGENT'
                                   ? 'text-red-500 bg-red-500/10 border border-red-500/20'
                                   : task.priority === 'HIGH'
@@ -271,8 +275,8 @@ export default function KanbanPage() {
                                 <span className="text-[10px] text-slate-400 font-mono">Unassigned</span>
                               )}
                               {task.subtasks?.length > 0 && (
-                                <span className="text-[10px] text-slate-500">
-                                  {task.subtasks.filter((s: any) => s.isCompleted).length}/{task.subtasks.length}
+                                <span className="text-[10px] text-slate-500 font-mono">
+                                  {task.subtasks.filter((s: any) => s.isCompleted).length}/{task.subtasks.length} subtasks
                                 </span>
                               )}
                             </div>
@@ -352,46 +356,32 @@ export default function KanbanPage() {
               <select
                 value={newProjectId}
                 onChange={(e) => setNewProjectId(e.target.value)}
-                className="mt-1 flex h-10 w-full rounded-lg border border-slate-200 dark:border-white/[0.12] bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="mt-1 flex h-10 w-full rounded-lg border border-slate-200 dark:border-white/[0.12] bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 required
               >
-                <option value="">Select project...</option>
                 {projects.map((p) => (
-                  <option key={p.id} value={p.id}>{p.name}</option>
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
                 ))}
               </select>
             </div>
 
             <div>
               <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Initial Column
+                Priority
               </label>
               <select
-                value={newStatus}
-                onChange={(e) => setNewStatus(e.target.value)}
-                className="mt-1 flex h-10 w-full rounded-lg border border-slate-200 dark:border-white/[0.12] bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                value={newPriority}
+                onChange={(e) => setNewPriority(e.target.value)}
+                className="mt-1 flex h-10 w-full rounded-lg border border-slate-200 dark:border-white/[0.12] bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
               >
-                {COLUMNS.map((col) => (
-                  <option key={col.id} value={col.id}>{col.label}</option>
-                ))}
+                <option value="LOW">Low</option>
+                <option value="MEDIUM">Medium</option>
+                <option value="HIGH">High</option>
+                <option value="URGENT">Urgent</option>
               </select>
             </div>
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Priority Level
-            </label>
-            <select
-              value={newPriority}
-              onChange={(e) => setNewPriority(e.target.value)}
-              className="mt-1 flex h-10 w-full rounded-lg border border-slate-200 dark:border-white/[0.12] bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            >
-              <option value="LOW">Low</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="HIGH">High</option>
-              <option value="URGENT">Urgent</option>
-            </select>
           </div>
 
           <div className="flex justify-end space-x-3 pt-3">
@@ -399,7 +389,7 @@ export default function KanbanPage() {
               Cancel
             </Button>
             <Button variant="gradient" type="submit" isLoading={isCreating}>
-              Add Task
+              Create Task
             </Button>
           </div>
         </form>

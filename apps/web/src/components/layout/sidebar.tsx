@@ -84,9 +84,8 @@ export function Sidebar({ isMobileOpen = false, onMobileClose }: SidebarProps) {
 
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-40 lg:static flex flex-col border-r border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-slate-950/95 backdrop-blur-xl transition-all duration-300 ease-in-out',
+          'fixed inset-y-0 left-0 z-40 lg:static flex flex-col border-r border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-slate-950/95 backdrop-blur-xl transition-all duration-300 ease-in-out',
           isCollapsed ? 'w-20' : 'w-64',
-          // Mobile open/close slide classes
           isMobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full lg:translate-x-0',
         )}
       >
@@ -106,7 +105,7 @@ export function Sidebar({ isMobileOpen = false, onMobileClose }: SidebarProps) {
                     <div className="truncate text-xs font-bold leading-tight text-slate-900 dark:text-slate-100">
                       {currentWorkspace?.name || 'My Workspace'}
                     </div>
-                    <div className="text-[10px] font-normal text-slate-400 leading-none mt-0.5">
+                    <div className="text-[10px] font-mono text-slate-400 leading-none mt-0.5">
                       {currentWorkspace?.userRole || 'Admin'}
                     </div>
                   </div>

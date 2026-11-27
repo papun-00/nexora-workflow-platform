@@ -53,9 +53,22 @@ const config: Config = {
         },
       },
       borderRadius: {
+        '3xl': '1.75rem',
+        '2xl': '1.25rem',
+        xl: '1rem',
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',
+      },
+      transitionTimingFunction: {
+        'spring': 'cubic-bezier(0.32, 0.72, 0, 1)',
+        'bounce-soft': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+      },
+      boxShadow: {
+        'glow-indigo': '0 0 25px -5px rgba(99, 102, 241, 0.35)',
+        'glow-emerald': '0 0 25px -5px rgba(16, 185, 129, 0.35)',
+        'doppelrand-outer': '0 1px 3px 0 rgba(0,0,0,0.05), 0 10px 25px -5px rgba(0,0,0,0.04)',
+        'doppelrand-outer-dark': 'inset 0 1px 0 0 rgba(255,255,255,0.08), 0 12px 32px -4px rgba(0,0,0,0.5)',
       },
       keyframes: {
         'accordion-down': {
