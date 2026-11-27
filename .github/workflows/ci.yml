@@ -1,0 +1,87 @@
+name: NEXORA Continuous Integration
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test-and-build:
+    name: Build, Lint & Verify Suite
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgrespassword
+          POSTGRES_DB: nexora_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://postgres:postgrespassword@localhost:5432/nexora_db?schema=public
+      JWT_ACCESS_SECRET: test_ci_jwt_access_secret_key_minimum_32_chars_2026!
+      JWT_REFRESH_SECRET: test_ci_jwt_refresh_secret_key_minimum_32_chars_2026!
+      REDIS_HOST: localhost
+      REDIS_PORT: 6379
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.0
+
+      - name: Setup Node.js 20.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'pnpm'
+
+      - name: Install Monorepo Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Shared Packages
+        run: pnpm --filter @nexora/shared build
+
+      - name: Generate Prisma Client
+        run: pnpm prisma:generate
+
+      - name: Deploy Database Migrations
+        run: cd apps/api && npx prisma migrate deploy
+
+      - name: Seed Database
+        run: pnpm prisma:seed
+
+      - name: Build Backend (NestJS)
+        run: pnpm --filter @nexora/api build
+
+      - name: Build Frontend (Next.js)
+        run: pnpm --filter @nexora/web build
+
+      - name: Run Backend Unit & Integration Tests
+        run: pnpm --filter @nexora/api test
+
+      - name: Run E2E Automated QA Suite
+        run: node apps/api/dist/test/qa-e2e-runner.js

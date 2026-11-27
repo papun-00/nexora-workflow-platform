@@ -17,10 +17,10 @@ fi
 echo "🔍 Ensuring database nexora_db exists..."
 createdb nexora_db 2>/dev/null || true
 
-# Prisma push and seed
+# Prisma migrate and seed
 echo "🌱 Initializing Prisma database schema and seed data..."
 cd apps/api
-npx prisma db push --accept-data-loss
+npx prisma migrate deploy
 pnpm prisma:seed
 cd ../..
 
