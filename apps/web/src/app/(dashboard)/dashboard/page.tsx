@@ -9,6 +9,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Modal } from '@/components/ui/modal';
 import { Input } from '@/components/ui/input';
+import { Avatar } from '@/components/ui/avatar';
 import {
   FolderKanban,
   CheckCircle2,
@@ -24,6 +25,8 @@ import {
   BarChart3,
   Check,
   CheckSquare,
+  Activity,
+  Zap,
 } from 'lucide-react';
 
 export default function DashboardPage() {
@@ -31,6 +34,7 @@ export default function DashboardPage() {
   const [metrics, setMetrics] = useState<any>(null);
   const [projects, setProjects] = useState<any[]>([]);
   const [tasks, setTasks] = useState<any[]>([]);
+  const [activities, setActivities] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   // Quick Task Create Modal
@@ -46,15 +50,17 @@ export default function DashboardPage() {
     const loadDashboardData = async () => {
       setIsLoading(true);
       try {
-        const [summaryData, projectsList, tasksList] = await Promise.all([
+        const [summaryData, projectsList, tasksList, activitiesList] = await Promise.all([
           api.get(`/workspaces/${currentWorkspace.id}/analytics/summary`).catch(() => null),
           api.get(`/workspaces/${currentWorkspace.id}/projects`).catch(() => []),
           api.get(`/workspaces/${currentWorkspace.id}/tasks`).catch(() => []),
+          api.get(`/workspaces/${currentWorkspace.id}/activities`).catch(() => []),
         ]);
 
         setMetrics(summaryData);
         setProjects(projectsList);
         setTasks(tasksList);
+        setActivities(activitiesList);
       } catch (err) {
         console.error('Failed to load dashboard data', err);
       } finally {
@@ -341,6 +347,66 @@ export default function DashboardPage() {
                 ))
               )}
             </div>
+          </div>
+        </div>
+      </div>
+
+      {/* WORKSPACE LIVE TELEMETRY & ACTIVITY STREAM */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <Activity className="h-4 w-4 text-emerald-500" />
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+              Workspace Live Activity & Telemetry
+            </h2>
+          </div>
+          <div className="flex items-center space-x-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+            </span>
+            <span>Live Audit Feed</span>
+          </div>
+        </div>
+
+        <div className="doppelrand-shell">
+          <div className="doppelrand-core p-4">
+            {activities.length === 0 ? (
+              <div className="py-8 text-center text-xs text-slate-400 italic">
+                No recent workspace events recorded yet. Activities stream live as tasks move and automations execute.
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+                {activities.slice(0, 6).map((act: any) => (
+                  <div key={act.id} className="py-3 flex items-center justify-between gap-4 text-xs">
+                    <div className="flex items-center space-x-3 truncate">
+                      <Avatar
+                        name={act.user?.profile?.fullName || act.user?.email || 'User'}
+                        size="sm"
+                        className="h-7 w-7 text-[10px]"
+                      />
+                      <div className="truncate">
+                        <div className="flex items-center space-x-2">
+                          <span className="font-semibold text-slate-900 dark:text-slate-100">
+                            {act.user?.profile?.fullName || act.user?.email}
+                          </span>
+                          <span className="text-[10px] font-mono uppercase px-1.5 py-0.2 rounded bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 font-semibold border border-indigo-200/60 dark:border-indigo-800/60">
+                            {act.action}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-slate-400 truncate mt-0.5">
+                          {act.task?.title ? `Task: ${act.task.title}` : act.project?.name ? `Project: ${act.project.name}` : 'Workspace update'}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="text-[11px] text-slate-400 shrink-0 font-mono">
+                      {new Date(act.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>

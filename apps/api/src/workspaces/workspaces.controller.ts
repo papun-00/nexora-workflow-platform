@@ -43,6 +43,13 @@ export class WorkspacesController {
     return this.workspacesService.findOne(id, userId);
   }
 
+  @Get(':id/activities')
+  @UseGuards(WorkspaceGuard)
+  @ApiOperation({ summary: 'Get recent workspace activity telemetry' })
+  async getActivities(@Param('id') workspaceId: string) {
+    return this.workspacesService.getActivities(workspaceId);
+  }
+
   @Patch(':id')
   @UseGuards(WorkspaceGuard)
   @WorkspaceRoles(WorkspaceRole.OWNER, WorkspaceRole.ADMIN)

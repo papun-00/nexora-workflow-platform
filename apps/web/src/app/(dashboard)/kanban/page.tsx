@@ -24,6 +24,12 @@ import {
   Sparkles,
   ArrowRight,
   Filter,
+  Trash2,
+  Send,
+  CheckSquare,
+  Square,
+  User,
+  X,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -52,6 +58,15 @@ export default function KanbanPage() {
   const [newStatus, setNewStatus] = useState('TODO');
   const [isCreating, setIsCreating] = useState(false);
 
+  // Detailed Task Inspection & Collaboration Modal
+  const [activeTask, setActiveTask] = useState<any | null>(null);
+  const [taskDetails, setTaskDetails] = useState<any | null>(null);
+  const [comments, setComments] = useState<any[]>([]);
+  const [newComment, setNewComment] = useState('');
+  const [newSubtaskTitle, setNewSubtaskTitle] = useState('');
+  const [isPostingComment, setIsPostingComment] = useState(false);
+  const [isAddingSubtask, setIsAddingSubtask] = useState(false);
+
   useEffect(() => {
     if (!currentWorkspace?.id) return;
     loadKanbanData();
@@ -73,11 +88,31 @@ export default function KanbanPage() {
     }
   };
 
-  const handleMoveStatus = async (taskId: string, targetStatus: string) => {
+  // Open detailed task drawer
+  const handleOpenTaskDetails = async (task: any) => {
+    setActiveTask(task);
+    try {
+      const [details, commentsList] = await Promise.all([
+        api.get(`/workspaces/${currentWorkspace?.id}/tasks/${task.id}`).catch(() => task),
+        api.get(`/tasks/${task.id}/comments`).catch(() => []),
+      ]);
+      setTaskDetails(details);
+      setComments(commentsList);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleMoveStatus = async (taskId: string, targetStatus: string, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+
     // Optimistic UI update
     setTasks((prev) =>
       prev.map((t) => (t.id === taskId ? { ...t, status: targetStatus } : t)),
     );
+    if (activeTask?.id === taskId) {
+      setActiveTask((prev: any) => (prev ? { ...prev, status: targetStatus } : null));
+    }
 
     try {
       await api.patch(
@@ -87,6 +122,93 @@ export default function KanbanPage() {
     } catch (err: any) {
       alert(err.message || 'Failed to move task');
       loadKanbanData();
+    }
+  };
+
+  const handleUpdateTaskPriority = async (newPri: string) => {
+    if (!activeTask || !currentWorkspace) return;
+    try {
+      const updated = await api.patch(`/workspaces/${currentWorkspace.id}/tasks/${activeTask.id}`, {
+        priority: newPri,
+      });
+      setActiveTask((prev: any) => ({ ...prev, priority: newPri }));
+      setTasks((prev) => prev.map((t) => (t.id === activeTask.id ? { ...t, priority: newPri } : t)));
+    } catch (err: any) {
+      alert(err.message || 'Failed to update priority');
+    }
+  };
+
+  const handleToggleSubtask = async (subtaskId: string, currentCompleted: boolean) => {
+    if (!activeTask || !currentWorkspace) return;
+    try {
+      await api.patch(
+        `/workspaces/${currentWorkspace.id}/tasks/${activeTask.id}/subtasks/${subtaskId}`,
+        { isCompleted: !currentCompleted },
+      );
+
+      // Update local state
+      const updatedSubtasks = (taskDetails?.subtasks || []).map((s: any) =>
+        s.id === subtaskId ? { ...s, isCompleted: !currentCompleted } : s,
+      );
+      setTaskDetails((prev: any) => ({ ...prev, subtasks: updatedSubtasks }));
+      setTasks((prev) =>
+        prev.map((t) => (t.id === activeTask.id ? { ...t, subtasks: updatedSubtasks } : t)),
+      );
+    } catch (err: any) {
+      alert(err.message || 'Failed to update subtask');
+    }
+  };
+
+  const handleAddSubtask = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newSubtaskTitle.trim() || !activeTask || !currentWorkspace) return;
+
+    setIsAddingSubtask(true);
+    try {
+      const created = await api.post(
+        `/workspaces/${currentWorkspace.id}/tasks/${activeTask.id}/subtasks`,
+        { title: newSubtaskTitle.trim() },
+      );
+
+      const updatedSubtasks = [...(taskDetails?.subtasks || []), created];
+      setTaskDetails((prev: any) => ({ ...prev, subtasks: updatedSubtasks }));
+      setTasks((prev) =>
+        prev.map((t) => (t.id === activeTask.id ? { ...t, subtasks: updatedSubtasks } : t)),
+      );
+      setNewSubtaskTitle('');
+    } catch (err: any) {
+      alert(err.message || 'Failed to add subtask');
+    } finally {
+      setIsAddingSubtask(false);
+    }
+  };
+
+  const handlePostComment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newComment.trim() || !activeTask) return;
+
+    setIsPostingComment(true);
+    try {
+      const created = await api.post(`/tasks/${activeTask.id}/comments`, {
+        content: newComment.trim(),
+      });
+      setComments([created, ...comments]);
+      setNewComment('');
+    } catch (err: any) {
+      alert(err.message || 'Failed to post comment');
+    } finally {
+      setIsPostingComment(false);
+    }
+  };
+
+  const handleDeleteTask = async (taskId: string) => {
+    if (!confirm('Are you sure you want to permanently delete this task?')) return;
+    try {
+      await api.delete(`/workspaces/${currentWorkspace?.id}/tasks/${taskId}`);
+      setTasks((prev) => prev.filter((t) => t.id !== taskId));
+      setActiveTask(null);
+    } catch (err: any) {
+      alert(err.message || 'Failed to delete task');
     }
   };
 
@@ -142,7 +264,7 @@ export default function KanbanPage() {
             <KanbanSquare className="mr-2 h-5 w-5 sm:h-6 sm:w-6 text-indigo-600 dark:text-indigo-400" /> Interactive Kanban Board
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Real-time drag & shift multi-column pipeline with optimistic updates across {currentWorkspace?.name}.
+            Click any task card to inspect subtasks, post comments, and manage deliverable specs.
           </p>
         </div>
 
@@ -237,10 +359,11 @@ export default function KanbanPage() {
                       columnTasks.map((task) => (
                         <div
                           key={task.id}
-                          className="rounded-xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-slate-900 p-3.5 shadow-sm hover:border-indigo-500/50 hover:shadow-md transition-all card-bezel space-y-3 group"
+                          onClick={() => handleOpenTaskDetails(task)}
+                          className="rounded-xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-slate-900 p-3.5 shadow-sm hover:border-indigo-500/50 hover:shadow-md transition-all card-bezel space-y-3 group cursor-pointer"
                         >
                           <div className="flex items-start justify-between gap-2">
-                            <span className="text-xs font-bold text-slate-900 dark:text-slate-100 leading-snug">
+                            <span className="text-xs font-bold text-slate-900 dark:text-slate-100 leading-snug group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
                               {task.title}
                             </span>
                             <span
@@ -282,10 +405,10 @@ export default function KanbanPage() {
                             </div>
 
                             {/* Left/Right Column Shift Buttons */}
-                            <div className="flex items-center space-x-1">
+                            <div className="flex items-center space-x-1" onClick={(e) => e.stopPropagation()}>
                               {colIdx > 0 && (
                                 <button
-                                  onClick={() => handleMoveStatus(task.id, COLUMNS[colIdx - 1].id)}
+                                  onClick={(e) => handleMoveStatus(task.id, COLUMNS[colIdx - 1].id, e)}
                                   className="p-1 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
                                   title={`Move to ${COLUMNS[colIdx - 1].label}`}
                                 >
@@ -294,7 +417,7 @@ export default function KanbanPage() {
                               )}
                               {colIdx < COLUMNS.length - 1 && (
                                 <button
-                                  onClick={() => handleMoveStatus(task.id, COLUMNS[colIdx + 1].id)}
+                                  onClick={(e) => handleMoveStatus(task.id, COLUMNS[colIdx + 1].id, e)}
                                   className="p-1 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
                                   title={`Move to ${COLUMNS[colIdx + 1].label}`}
                                 >
@@ -394,6 +517,190 @@ export default function KanbanPage() {
           </div>
         </form>
       </Modal>
+
+      {/* DETAILED TASK COLLABORATION MODAL (SUBTASKS + DISCUSSION) */}
+      {activeTask && (
+        <Modal
+          isOpen={!!activeTask}
+          onClose={() => setActiveTask(null)}
+          title={activeTask.title}
+          description="Detailed deliverables, subtasks checklist, and team discussion."
+        >
+          <div className="space-y-6 max-h-[75vh] overflow-y-auto pr-1">
+            {/* Status & Priority Row */}
+            <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-white/[0.06]">
+              <div>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  Status
+                </label>
+                <select
+                  value={activeTask.status}
+                  onChange={(e) => handleMoveStatus(activeTask.id, e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/[0.12] bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                >
+                  {COLUMNS.map((col) => (
+                    <option key={col.id} value={col.id}>
+                      {col.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  Priority
+                </label>
+                <select
+                  value={activeTask.priority}
+                  onChange={(e) => handleUpdateTaskPriority(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/[0.12] bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                >
+                  <option value="LOW">Low</option>
+                  <option value="MEDIUM">Medium</option>
+                  <option value="HIGH">High</option>
+                  <option value="URGENT">Urgent</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Description */}
+            {activeTask.description && (
+              <div className="space-y-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  Description
+                </span>
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed bg-slate-50/50 dark:bg-slate-950/40 p-3 rounded-xl border border-slate-200/60 dark:border-white/[0.04]">
+                  {activeTask.description}
+                </p>
+              </div>
+            )}
+
+            {/* SUBTASKS CHECKLIST SECTION */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 flex items-center">
+                  <CheckSquare className="h-4 w-4 mr-1.5 text-indigo-500" />
+                  Subtasks ({(taskDetails?.subtasks || []).filter((s: any) => s.isCompleted).length}/
+                  {(taskDetails?.subtasks || []).length})
+                </span>
+              </div>
+
+              {/* Subtasks List */}
+              <div className="space-y-1.5">
+                {(taskDetails?.subtasks || []).length === 0 ? (
+                  <p className="text-xs text-slate-400 py-2 italic">No subtasks logged yet.</p>
+                ) : (
+                  (taskDetails?.subtasks || []).map((subtask: any) => (
+                    <div
+                      key={subtask.id}
+                      onClick={() => handleToggleSubtask(subtask.id, subtask.isCompleted)}
+                      className="flex items-center space-x-2.5 p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/60 cursor-pointer transition-colors border border-transparent hover:border-slate-200 dark:hover:border-white/[0.06]"
+                    >
+                      <button
+                        type="button"
+                        className={cn(
+                          'h-4 w-4 rounded flex items-center justify-center border transition-colors',
+                          subtask.isCompleted
+                            ? 'bg-emerald-500 border-emerald-500 text-white'
+                            : 'border-slate-300 dark:border-slate-700 hover:border-indigo-500',
+                        )}
+                      >
+                        {subtask.isCompleted && <CheckCircle2 className="h-3 w-3" />}
+                      </button>
+                      <span
+                        className={cn(
+                          'text-xs flex-1',
+                          subtask.isCompleted
+                            ? 'line-through text-slate-400 dark:text-slate-500'
+                            : 'text-slate-800 dark:text-slate-200 font-medium',
+                        )}
+                      >
+                        {subtask.title}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Add Subtask Form */}
+              <form onSubmit={handleAddSubtask} className="flex items-center space-x-2 pt-1">
+                <Input
+                  value={newSubtaskTitle}
+                  onChange={(e) => setNewSubtaskTitle(e.target.value)}
+                  placeholder="Add a checklist subtask..."
+                  className="h-8 text-xs"
+                />
+                <Button variant="outline" size="sm" type="submit" isLoading={isAddingSubtask} className="h-8 text-xs shrink-0">
+                  <Plus className="h-3 w-3 mr-1" /> Add
+                </Button>
+              </form>
+            </div>
+
+            {/* DISCUSSION & COMMENTS SECTION */}
+            <div className="space-y-3 pt-3 border-t border-slate-200/80 dark:border-white/[0.08]">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 flex items-center">
+                <MessageSquare className="h-4 w-4 mr-1.5 text-indigo-500" />
+                Team Discussion ({comments.length})
+              </span>
+
+              {/* Comments Thread */}
+              <div className="space-y-2.5 max-h-48 overflow-y-auto pr-1">
+                {comments.length === 0 ? (
+                  <p className="text-xs text-slate-400 py-2 italic">No comments yet. Start the conversation!</p>
+                ) : (
+                  comments.map((c) => (
+                    <div
+                      key={c.id}
+                      className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/60 dark:border-white/[0.06] space-y-1"
+                    >
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="font-semibold text-slate-900 dark:text-slate-200">
+                          {c.user?.profile?.fullName || c.user?.email || 'User'}
+                        </span>
+                        <span className="text-slate-400 text-[10px]">
+                          {new Date(c.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                        {c.content}
+                      </p>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Post Comment Input */}
+              <form onSubmit={handlePostComment} className="flex items-center space-x-2 pt-1">
+                <input
+                  type="text"
+                  value={newComment}
+                  onChange={(e) => setNewComment(e.target.value)}
+                  placeholder="Write a message or update..."
+                  className="flex-1 h-9 rounded-xl border border-slate-200 dark:border-white/[0.12] bg-white dark:bg-slate-900 px-3 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+                <Button variant="gradient" size="sm" type="submit" isLoading={isPostingComment} className="h-9 px-3 shrink-0">
+                  <Send className="h-3.5 w-3.5" />
+                </Button>
+              </form>
+            </div>
+
+            {/* Footer Action Row: Delete & Close */}
+            <div className="flex items-center justify-between pt-4 border-t border-slate-200/80 dark:border-white/[0.08]">
+              <button
+                type="button"
+                onClick={() => handleDeleteTask(activeTask.id)}
+                className="inline-flex items-center text-xs text-red-500 hover:text-red-700 dark:hover:text-red-400 font-semibold transition-colors"
+              >
+                <Trash2 className="h-3.5 w-3.5 mr-1" /> Delete Task
+              </button>
+
+              <Button variant="outline" size="sm" onClick={() => setActiveTask(null)}>
+                Close
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }

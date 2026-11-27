@@ -230,4 +230,23 @@ export class WorkspacesService {
       where: { id: memberId },
     });
   }
+
+  async getActivities(workspaceId: string) {
+    return this.prisma.activityLog.findMany({
+      where: { workspaceId },
+      include: {
+        user: {
+          select: { id: true, email: true, profile: true },
+        },
+        task: {
+          select: { id: true, title: true, status: true, priority: true },
+        },
+        project: {
+          select: { id: true, name: true },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 20,
+    });
+  }
 }

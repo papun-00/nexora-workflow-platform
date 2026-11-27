@@ -10,9 +10,10 @@ import { Badge } from '@/components/ui/badge';
 
 interface HeaderProps {
   onToggleMobileMenu?: () => void;
+  onOpenCommandPalette?: () => void;
 }
 
-export function Header({ onToggleMobileMenu }: HeaderProps) {
+export function Header({ onToggleMobileMenu, onOpenCommandPalette }: HeaderProps) {
   const { user, currentWorkspace } = useAuth();
   const { theme, setTheme } = useTheme();
 
@@ -46,16 +47,17 @@ export function Header({ onToggleMobileMenu }: HeaderProps) {
 
       {/* Center Search Pill (Desktop - Linear style) */}
       <div className="hidden md:flex items-center">
-        <Link
-          href="/kanban"
-          className="flex items-center space-x-2 px-3 py-1.5 rounded-xl border border-slate-200/90 dark:border-white/[0.08] bg-slate-50/80 dark:bg-slate-900/50 text-xs text-slate-400 hover:border-indigo-500/40 hover:text-slate-600 dark:hover:text-slate-300 transition-all shadow-sm w-72"
+        <button
+          type="button"
+          onClick={onOpenCommandPalette}
+          className="flex items-center space-x-2 px-3 py-1.5 rounded-xl border border-slate-200/90 dark:border-white/[0.08] bg-slate-50/80 dark:bg-slate-900/50 text-xs text-slate-400 hover:border-indigo-500/40 hover:text-slate-600 dark:hover:text-slate-300 transition-all shadow-sm w-72 text-left"
         >
           <Search className="h-3.5 w-3.5 text-slate-400 shrink-0" />
           <span className="flex-1 text-left truncate">Search tasks, projects, automations...</span>
           <kbd className="inline-flex items-center gap-0.5 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-1.5 py-0.5 font-mono text-[10px] text-slate-400 shadow-sm">
             ⌘K
           </kbd>
-        </Link>
+        </button>
       </div>
 
       {/* Right Controls: Sync Pill, Theme, Notifications, Avatar */}
