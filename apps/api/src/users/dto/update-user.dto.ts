@@ -60,3 +60,11 @@ export class UpdatePreferencesDto {
   @IsOptional()
   taskAssignmentNotifications?: boolean;
 }
+
+export class ChangePasswordDto {
+  @IsString()
+  currentPassword: string;
+
+  @IsString()
+  newPassword: string;
+}

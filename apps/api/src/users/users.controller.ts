@@ -1,7 +1,7 @@
-import { Controller, Get, Patch, Body, UseGuards } from '@nestjs/common';
+import { Controller, Get, Patch, Post, Body, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { UsersService } from './users.service';
-import { UpdateProfileDto, UpdatePreferencesDto } from './dto/update-user.dto';
+import { UpdateProfileDto, UpdatePreferencesDto, ChangePasswordDto } from './dto/update-user.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 
@@ -34,5 +34,20 @@ export class UsersController {
     @Body() dto: UpdatePreferencesDto,
   ) {
     return this.usersService.updatePreferences(userId, dto);
+  }
+
+  @Patch('password')
+  @ApiOperation({ summary: 'Change user account password and revoke old sessions' })
+  async changePassword(
+    @CurrentUser('id') userId: string,
+    @Body() dto: ChangePasswordDto,
+  ) {
+    return this.usersService.changePassword(userId, dto);
+  }
+
+  @Post('deactivate')
+  @ApiOperation({ summary: 'Deactivate current user account and revoke tokens' })
+  async deactivateAccount(@CurrentUser('id') userId: string) {
+    return this.usersService.deactivateAccount(userId);
   }
 }

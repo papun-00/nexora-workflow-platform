@@ -27,6 +27,7 @@ import {
   Command,
   X,
   CheckCircle2,
+  LogOut,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -37,7 +38,7 @@ interface CommandPaletteProps {
 
 export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
   const router = useRouter();
-  const { user, currentWorkspace, workspaces, setCurrentWorkspace } = useAuth();
+  const { user, currentWorkspace, workspaces, setCurrentWorkspace, logout } = useAuth();
   const { theme, setTheme } = useTheme();
   const [query, setQuery] = useState('');
   const [tasks, setTasks] = useState<any[]>([]);
@@ -117,6 +118,15 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
       category: 'Actions',
       icon: theme === 'dark' ? Sun : Moon,
       action: () => setTheme(theme === 'dark' ? 'light' : 'dark'),
+    },
+    {
+      title: 'Sign Out of NEXORA',
+      category: 'Account',
+      icon: LogOut,
+      action: () => {
+        onClose();
+        logout();
+      },
     },
   ];
 
