@@ -38,6 +38,8 @@ jobs:
 
     env:
       NODE_ENV: test
+      PORT: 4000
+      API_URL: http://localhost:4000/api/v1
       DATABASE_URL: postgresql://postgres:postgrespassword@localhost:5432/nexora_db?schema=public
       JWT_ACCESS_SECRET: test_ci_jwt_access_secret_key_minimum_32_chars_2026!
       JWT_REFRESH_SECRET: test_ci_jwt_refresh_secret_key_minimum_32_chars_2026!
@@ -82,6 +84,23 @@ jobs:
 
       - name: Run Backend Unit & Integration Tests
         run: pnpm --filter @nexora/api test
+
+      - name: Start Backend API Daemon
+        run: |
+          node apps/api/dist/src/main &
+          API_PID=$!
+          echo "Started backend daemon with PID $API_PID. Waiting for port 4000..."
+          for i in {1..30}; do
+            if curl -s http://localhost:4000/api/docs > /dev/null; then
+              echo "✅ Backend API is live and responding!"
+              break
+            fi
+            if ! kill -0 $API_PID 2>/dev/null; then
+              echo "❌ Backend API process crashed on startup!"
+              exit 1
+            fi
+            sleep 1
+          done
 
       - name: Run E2E Automated QA Suite
         run: node apps/api/dist/test/qa-e2e-runner.js
