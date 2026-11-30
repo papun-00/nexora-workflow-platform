@@ -29,8 +29,13 @@ interface HeaderProps {
 export function Header({ onToggleMobileMenu, onOpenCommandPalette }: HeaderProps) {
   const { user, currentWorkspace, logout } = useAuth();
   const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Close user menu on click outside
   useEffect(() => {
@@ -100,11 +105,15 @@ export function Header({ onToggleMobileMenu, onOpenCommandPalette }: HeaderProps
         {/* Theme Toggle Button */}
         <button
           onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-          className="rounded-xl p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-900 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+          className="rounded-xl p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-900 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors flex items-center justify-center min-w-[32px] min-h-[32px]"
           title="Toggle color theme"
           aria-label="Toggle theme"
         >
-          {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          {mounted ? (
+            theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />
+          ) : (
+            <span className="inline-block h-4 w-4" />
+          )}
         </button>
 
         {/* Notifications Icon Link */}
