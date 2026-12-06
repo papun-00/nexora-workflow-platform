@@ -237,6 +237,16 @@ export interface NotificationDto {
   createdAt: string;
 }
 
+export interface AnalyticsPeriodComparisonDto {
+  windowDays: number;
+  currentCreated: number;
+  previousCreated: number;
+  createdDeltaPct: number;
+  currentCompleted: number;
+  previousCompleted: number;
+  completedDeltaPct: number;
+}
+
 export interface AnalyticsSummaryDto {
   totalProjects: number;
   activeProjects: number;
@@ -248,8 +258,42 @@ export interface AnalyticsSummaryDto {
   completionRate: number;
   statusDistribution: { status: string; count: number }[];
   priorityDistribution: { priority: string; count: number }[];
-  weeklyActivity: { day: string; created: number; completed: number }[];
-  teamWorkload: { memberName: string; assignedTasks: number; completedTasks: number }[];
+  weeklyActivity: { day: string; date?: string; created: number; completed: number }[];
+  teamWorkload: { memberId?: string; memberName: string; assignedTasks: number; completedTasks: number }[];
+  periodComparison?: AnalyticsPeriodComparisonDto;
+  activeAutomationRules?: number;
+  totalAutomationExecutions?: number;
+  totalDocuments?: number;
+  totalStorageBytes?: number;
+}
+
+export interface ActivityLogDto {
+  id: string;
+  workspaceId: string;
+  userId: string;
+  taskId?: string | null;
+  projectId?: string | null;
+  action: string;
+  details?: Record<string, any> | null;
+  createdAt: string;
+  user?: {
+    id: string;
+    email: string;
+    profile?: {
+      fullName?: string;
+      avatarUrl?: string;
+    };
+  };
+  task?: {
+    id: string;
+    title: string;
+    status: string;
+    priority: string;
+  } | null;
+  project?: {
+    id: string;
+    name: string;
+  } | null;
 }
 
 export interface ApiResponse<T = any> {
