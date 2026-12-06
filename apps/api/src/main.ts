@@ -24,12 +24,20 @@ async function bootstrap() {
   const allowedOriginsEnv = process.env.CORS_ORIGIN || process.env.APP_URL;
   const allowedOrigins = allowedOriginsEnv
     ? allowedOriginsEnv.split(',').map((url) => url.trim())
-    : ['http://localhost:3000'];
+    : ['http://localhost:3000', 'http://127.0.0.1:3000'];
+
+  const isDev = process.env.NODE_ENV !== 'production';
 
   app.enableCors({
     origin: (origin, callback) => {
       // Allow requests with no origin (like mobile apps, curl, server-to-server)
-      if (!origin || allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
+      // In development, also allow localhost / 127.0.0.1 / local LAN origins on port 3000
+      if (
+        !origin ||
+        allowedOrigins.includes(origin) ||
+        allowedOrigins.includes('*') ||
+        (isDev && /^http:\/\/(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+)(:\d+)?$/.test(origin))
+      ) {
         callback(null, true);
       } else {
         callback(new Error(`Origin ${origin} not allowed by CORS policy`));

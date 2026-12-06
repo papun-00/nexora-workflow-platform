@@ -44,9 +44,18 @@ describe('AdminService', () => {
 
     const result = await service.toggleUserStatus('admin-1', 'user-2', false);
     expect(result.id).toBe('user-2');
-    expect(prisma.user.update).toHaveBeenCalledWith({
-      where: { id: 'user-2' },
-      data: { isActive: false },
-    });
+    expect(prisma.user.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'user-2' },
+        data: { isActive: false },
+        select: expect.objectContaining({
+          id: true,
+          email: true,
+          isActive: true,
+        }),
+      }),
+    );
+    const callArgs = prisma.user.update.mock.calls[0][0];
+    expect(callArgs.select.passwordHash).toBeUndefined();
   });
 });

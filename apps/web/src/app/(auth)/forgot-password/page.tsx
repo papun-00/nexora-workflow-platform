@@ -2,7 +2,8 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Layers, ArrowLeft, Mail, CheckCircle2, ShieldAlert } from 'lucide-react';
+import Image from 'next/image';
+import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
@@ -23,11 +24,11 @@ export default function ForgotPasswordPage() {
   return (
     <div className="min-h-screen flex flex-col justify-center py-12 sm:px-6 lg:px-8 bg-slate-50 dark:bg-slate-950">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <Link href="/" className="inline-flex items-center space-x-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/30">
-            <Layers className="h-6 w-6" />
+        <Link href="/" className="inline-flex items-center space-x-3 group">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl overflow-hidden shadow-md shadow-indigo-500/30 group-hover:scale-105 transition-all">
+            <Image src="/logo.png" alt="NEXORA Logo" width={44} height={44} className="h-full w-full object-cover" priority />
           </div>
-          <span className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <span className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
             NEXORA
           </span>
         </Link>

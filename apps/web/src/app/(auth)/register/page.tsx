@@ -8,7 +8,10 @@ import { useAuth } from '@/lib/auth-context';
 import { api } from '@/lib/api-client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ArrowRight, Eye, EyeOff, CheckCircle2, ShieldCheck, Sparkles } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { ArrowRight, Eye, EyeOff } from 'lucide-react';
+
+const PASSWORD_COMPLEXITY_REGEX = /((?=.*\d)|(?=.*\W+))(?![.\n])(?=.*[A-Z])(?=.*[a-z]).*$/;
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -22,14 +25,21 @@ export default function RegisterPage() {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  const isPasswordValid = password.length >= 8;
+  const hasMinLength = password.length >= 8;
+  const hasComplexity = PASSWORD_COMPLEXITY_REGEX.test(password);
+  const isPasswordValid = hasMinLength && hasComplexity;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
-    if (password.length < 8) {
+    if (!hasMinLength) {
       setError('Password must be at least 8 characters long.');
+      return;
+    }
+
+    if (!hasComplexity) {
+      setError('Password must include uppercase, lowercase, and a number or special character.');
       return;
     }
 
@@ -48,7 +58,7 @@ export default function RegisterPage() {
         jobTitle: jobTitle.trim() || undefined,
       });
 
-      login(response.tokens, response.user);
+      await login(response.tokens, response.user);
       router.push('/dashboard');
     } catch (err: any) {
       setError(err.message || 'Registration failed. Email may already be registered.');
@@ -155,7 +165,9 @@ export default function RegisterPage() {
                   <div className="mt-1.5 flex items-center space-x-1.5 text-[11px]">
                     <span className={cn('h-1.5 w-1.5 rounded-full', isPasswordValid ? 'bg-emerald-500' : 'bg-amber-500')} />
                     <span className={isPasswordValid ? 'text-emerald-500 font-medium' : 'text-amber-500'}>
-                      {isPasswordValid ? 'Strong password length' : 'Minimum 8 characters required'}
+                      {isPasswordValid
+                        ? 'Strong password (8+ chars, uppercase, lowercase & number/symbol)'
+                        : 'Requires 8+ chars with uppercase, lowercase, and a number or symbol'}
                     </span>
                   </div>
                 )}

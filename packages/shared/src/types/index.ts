@@ -51,6 +51,7 @@ export interface WorkspaceDto {
   logoUrl?: string;
   ownerId: string;
   role?: WorkspaceRole;
+  userRole?: WorkspaceRole | string;
   membersCount?: number;
   projectsCount?: number;
   createdAt: string;

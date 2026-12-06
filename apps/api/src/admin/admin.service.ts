@@ -26,7 +26,16 @@ export class AdminService {
       this.prisma.user.findMany({
         take: 5,
         orderBy: { createdAt: 'desc' },
-        include: { profile: true },
+        select: {
+          id: true,
+          email: true,
+          systemRole: true,
+          isActive: true,
+          isEmailVerified: true,
+          createdAt: true,
+          updatedAt: true,
+          profile: true,
+        },
       }),
       this.prisma.workspace.findMany({
         take: 5,
@@ -52,7 +61,14 @@ export class AdminService {
 
   async listAllUsers() {
     return this.prisma.user.findMany({
-      include: {
+      select: {
+        id: true,
+        email: true,
+        systemRole: true,
+        isActive: true,
+        isEmailVerified: true,
+        createdAt: true,
+        updatedAt: true,
         profile: true,
         _count: {
           select: {
@@ -72,6 +88,15 @@ export class AdminService {
     return this.prisma.user.update({
       where: { id: userId },
       data: { isActive },
+      select: {
+        id: true,
+        email: true,
+        systemRole: true,
+        isActive: true,
+        isEmailVerified: true,
+        createdAt: true,
+        updatedAt: true,
+      },
     });
   }
 
@@ -82,6 +107,15 @@ export class AdminService {
     return this.prisma.user.update({
       where: { id: userId },
       data: { systemRole },
+      select: {
+        id: true,
+        email: true,
+        systemRole: true,
+        isActive: true,
+        isEmailVerified: true,
+        createdAt: true,
+        updatedAt: true,
+      },
     });
   }
 

@@ -233,15 +233,23 @@ export default function DocumentsPage() {
                           </td>
                           <td className="py-3 px-3 text-right">
                             <div className="flex items-center justify-end space-x-2">
-                              <a
-                                href={`http://localhost:4000/api/v1/workspaces/${currentWorkspace?.id}/files/${file.id}/download`}
-                                target="_blank"
-                                rel="noreferrer"
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  try {
+                                    await api.download(
+                                      `/workspaces/${currentWorkspace?.id}/files/${file.id}/download`,
+                                      file.name || 'document',
+                                    );
+                                  } catch (err: any) {
+                                    alert(err.message || 'Failed to download document');
+                                  }
+                                }}
                                 className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800"
                                 title="Download Document"
                               >
                                 <Download className="h-4 w-4" />
-                              </a>
+                              </button>
                               <button
                                 onClick={() => handleDeleteFile(file.id)}
                                 className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40"

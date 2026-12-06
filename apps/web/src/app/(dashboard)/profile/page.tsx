@@ -151,7 +151,7 @@ export default function ProfilePage() {
               </CardTitle>
               <div className="flex items-center gap-2 mt-0.5">
                 <span className="text-xs text-slate-400 font-mono">{user?.email}</span>
-                <Badge variant={user?.systemRole === 'SUPER_ADMIN' ? 'error' : 'secondary'} size="sm">
+                <Badge variant={user?.systemRole === 'SUPER_ADMIN' ? 'destructive' : 'secondary'}>
                   {user?.systemRole || 'MEMBER'}
                 </Badge>
               </div>

@@ -62,12 +62,12 @@ export default function AnalyticsPage() {
   const handleExportCsv = async () => {
     if (!currentWorkspace) return;
     try {
-      window.open(
-        `http://localhost:4000/api/v1/workspaces/${currentWorkspace.id}/analytics/export-csv`,
-        '_blank',
+      await api.download(
+        `/workspaces/${currentWorkspace.id}/analytics/export-csv`,
+        `nexora-report-${currentWorkspace.slug || currentWorkspace.id}.csv`,
       );
-    } catch (err) {
-      alert('Failed to export CSV');
+    } catch (err: any) {
+      alert(err?.message || 'Failed to export CSV');
     }
   };
 

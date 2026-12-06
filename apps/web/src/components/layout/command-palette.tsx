@@ -109,7 +109,12 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
       icon: Download,
       action: () => {
         if (currentWorkspace?.id) {
-          window.open(`http://localhost:4000/api/v1/workspaces/${currentWorkspace.id}/analytics/export-csv`, '_blank');
+          api
+            .download(
+              `/workspaces/${currentWorkspace.id}/analytics/export-csv`,
+              `nexora-report-${currentWorkspace.slug || currentWorkspace.id}.csv`,
+            )
+            .catch((err) => console.error('CSV export failed:', err));
         }
       },
     },

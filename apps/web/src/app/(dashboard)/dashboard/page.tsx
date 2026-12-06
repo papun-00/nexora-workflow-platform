@@ -45,7 +45,10 @@ export default function DashboardPage() {
   const [isCreatingTask, setIsCreatingTask] = useState(false);
 
   useEffect(() => {
-    if (!currentWorkspace?.id) return;
+    if (!currentWorkspace?.id) {
+      setIsLoading(false);
+      return;
+    }
 
     const loadDashboardData = async () => {
       setIsLoading(true);

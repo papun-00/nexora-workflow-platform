@@ -9,7 +9,7 @@ interface AuthContextType {
   currentWorkspace: WorkspaceDto | null;
   workspaces: WorkspaceDto[];
   isLoading: boolean;
-  login: (tokens: { accessToken: string; refreshToken: string }, user: UserDto) => void;
+  login: (tokens: { accessToken: string; refreshToken: string }, user: UserDto) => Promise<void>;
   logout: () => Promise<void>;
   setCurrentWorkspace: (workspace: WorkspaceDto) => void;
   refreshUserData: () => Promise<void>;
@@ -68,16 +68,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     initAuth();
   }, []);
 
-  const login = (tokens: { accessToken: string; refreshToken: string }, userData: UserDto) => {
+  const login = async (tokens: { accessToken: string; refreshToken: string }, userData: UserDto) => {
     api.setTokens(tokens.accessToken, tokens.refreshToken);
     setUser(userData);
     localStorage.setItem('nexora_user', JSON.stringify(userData));
-    refreshWorkspaces();
+    await refreshWorkspaces();
   };
 
   const logout = async () => {
+    const refreshToken = typeof window !== 'undefined' ? localStorage.getItem('nexora_refresh_token') : null;
     try {
-      await api.post('/auth/logout');
+      await api.post('/auth/logout', refreshToken ? { refreshToken } : {});
     } catch {}
     api.clearTokens();
     setUser(null);
