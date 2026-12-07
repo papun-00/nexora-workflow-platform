@@ -8,7 +8,7 @@
     <img src="https://img.shields.io/badge/Architecture-Next.js%2015%20%2B%20NestJS%2011-blue.svg" alt="Architecture" />
     <img src="https://img.shields.io/badge/Database-PostgreSQL%2016%20%2B%20Prisma%20ORM-emerald.svg" alt="Database" />
     <img src="https://img.shields.io/badge/Tests-51%2F51%20E2E%20Passed%20(100%25)-success.svg" alt="Tests" />
-    <img src="https://img.shields.io/badge/Repo%20Visibility-Private-red.svg" alt="Visibility" />
+    <img src="https://img.shields.io/badge/Repo%20Visibility-Public-brightgreen.svg" alt="Visibility" />
   </p>
 </div>
 
@@ -331,7 +331,6 @@ NEXORA is containerized and deployment-ready:
 
 ---
 
-## 24. Confidentiality & Repository Notice
+## 24. Repository & Showcase Notice
 
-**CONFIDENTIAL & PROPRIETARY**
-All source code, database architectures, and assets contained within this repository are proprietary. This repository is maintained as a **PRIVATE** GitHub repository. Public publication, unauthorized distribution, or unsanctioned deployment is strictly prohibited.
+This repository is published as a public full-stack software engineering showcase of the **NEXORA** platform by Nihar Ranjan Mohapatra. For production deployments, ensure all environment secrets (`JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, and `DATABASE_URL`) are replaced with unique cryptographically generated values rather than local development seed placeholders.

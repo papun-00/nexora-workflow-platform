@@ -2,7 +2,7 @@
 
 Thank you for your interest in contributing to **NEXORA — Smart Workflow & Productivity Management Platform**.
 
-As a private organization platform, all contributors are expected to adhere to high standards of software quality, type safety, and security.
+All contributors are expected to adhere to high standards of software quality, type safety, and security.
 
 ---
 
