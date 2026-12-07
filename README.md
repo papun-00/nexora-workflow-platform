@@ -286,12 +286,28 @@ node apps/api/dist/test/qa-e2e-runner.js
 
 ---
 
-## 19. Screenshots Section
+## 19. Screenshots, Video & Project Showcase
 
 <div align="center">
   <img src="apps/web/public/app-image.png" alt="NEXORA Platform Preview" width="800" />
-  <p><em>NEXORA Platform Interface Preview (Dashboard, Real-Time Kanban Board, and Productivity Analytics)</em></p>
+  <p><em>NEXORA Brand Banner</em></p>
 </div>
+
+| Landing & Hero | Mission Control Dashboard |
+| :---: | :---: |
+| <img src="docs/showcase/nexora-landing.png" alt="NEXORA Landing" width="420" /> | <img src="docs/showcase/nexora-dashboard.png" alt="NEXORA Dashboard" width="420" /> |
+
+| Real-Time Kanban Board | Productivity Analytics |
+| :---: | :---: |
+| <img src="docs/showcase/nexora-kanban.png" alt="NEXORA Kanban" width="420" /> | <img src="docs/showcase/nexora-analytics.png" alt="NEXORA Analytics" width="420" /> |
+
+| Workflow Automation Engine | Super Admin Governance |
+| :---: | :---: |
+| <img src="docs/showcase/nexora-automation.png" alt="NEXORA Automation" width="420" /> | <img src="docs/showcase/nexora-admin.png" alt="NEXORA Admin" width="420" /> |
+
+- **1080p Demo Walkthrough Video**: [docs/showcase/nexora-demo-walkthrough.mp4](docs/showcase/nexora-demo-walkthrough.mp4)
+- **6-Slide Carousel PDF**: [docs/showcase/nexora-linkedin-carousel.pdf](docs/showcase/nexora-linkedin-carousel.pdf)
+- **Full Project-Wise Metrics & Social Media Kit**: [docs/SHOWCASE_MEDIA_KIT.md](docs/SHOWCASE_MEDIA_KIT.md)
 
 ---
 
