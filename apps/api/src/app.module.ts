@@ -16,6 +16,7 @@ import { AutomationModule } from './automation/automation.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { AdminModule } from './admin/admin.module';
+import { HealthModule } from './health/health.module';
 
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
 import { AuditLoggingInterceptor } from './common/interceptors/audit.interceptor';
@@ -45,6 +46,7 @@ import { AuditLoggingInterceptor } from './common/interceptors/audit.interceptor
     NotificationsModule,
     AnalyticsModule,
     AdminModule,
+    HealthModule,
   ],
   providers: [
     {

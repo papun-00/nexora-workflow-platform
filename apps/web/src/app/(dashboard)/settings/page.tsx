@@ -19,6 +19,7 @@ export default function SettingsPage() {
   const [inviteRole, setInviteRole] = useState('MEMBER');
   const [isInviting, setIsInviting] = useState(false);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [auditLogs, setAuditLogs] = useState<any[]>([]);
 
   useEffect(() => {
     if (!currentWorkspace?.id) return;
@@ -27,8 +28,12 @@ export default function SettingsPage() {
 
   const loadMembers = async () => {
     try {
-      const workspace = await api.get(`/workspaces/${currentWorkspace?.id}`);
+      const [workspace, logs] = await Promise.all([
+        api.get(`/workspaces/${currentWorkspace?.id}`),
+        api.get<any[]>(`/workspaces/${currentWorkspace?.id}/audit-logs`).catch(() => []),
+      ]);
       setMembers(workspace.members || []);
+      setAuditLogs(Array.isArray(logs) ? logs : []);
     } catch (err) {
       console.error(err);
     }
@@ -157,6 +162,52 @@ export default function SettingsPage() {
               </div>
             ))}
           </div>
+        </CardContent>
+      </Card>
+
+      {/* Workspace Security Audit Log Viewer (RLS Enforced) */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-2">
+              <Shield className="h-4 w-4 text-emerald-500" />
+              <CardTitle className="text-base font-bold">Workspace Security Audit Trail</CardTitle>
+            </div>
+            <Badge variant="outline" className="text-[10px] font-mono">
+              PostgreSQL RLS Enforced
+            </Badge>
+          </div>
+          <p className="text-xs text-slate-500">
+            Tenant-scoped immutable audit records restricted strictly to this workspace.
+          </p>
+        </CardHeader>
+        <CardContent>
+          {auditLogs.length === 0 ? (
+            <div className="text-xs text-slate-400 italic py-4 text-center">
+              No workspace audit events logged yet (Owner/Admin privilege required).
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100 dark:divide-white/[0.06] max-h-64 overflow-y-auto">
+              {auditLogs.slice(0, 15).map((log) => (
+                <div key={log.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
+                  <div className="truncate">
+                    <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 mr-2">
+                      {log.action}
+                    </span>
+                    <span className="font-medium text-slate-700 dark:text-slate-200">
+                      {log.resource}
+                    </span>
+                    <div className="text-[11px] text-slate-400 mt-0.5">
+                      {log.user?.profile?.fullName || log.user?.email || 'System'} • {log.ipAddress || 'Internal'}
+                    </div>
+                  </div>
+                  <span className="text-[11px] font-mono text-slate-400 shrink-0">
+                    {new Date(log.createdAt).toLocaleString()}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
 

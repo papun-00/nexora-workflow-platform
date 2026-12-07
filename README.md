@@ -257,32 +257,35 @@ cd apps/web && pnpm start -p 3000
 
 ## 17. Testing Instructions
 
-NEXORA includes unit, integration, authorization, and automated end-to-end test suites:
+NEXORA includes unit, PostgreSQL RLS/concurrency E2E, authorization, and full-stack QA test suites:
 
 ```bash
-# Run Jest unit and integration tests
-pnpm test
+# Run NestJS unit tests (32 tests across 7 suites)
+pnpm --filter @nexora/api test
 
-# Run the 51-Case Comprehensive E2E QA Test Harness
+# Run NestJS E2E tests (app lifecycle + PostgreSQL RLS + token family concurrency + idempotent retries)
+pnpm --filter @nexora/api test:e2e
+
+# Run the 51-Case Comprehensive API QA Test Harness (requires running API server)
 node apps/api/dist/test/qa-e2e-runner.js
 ```
 
 ### Verified Test Scorecard
-- **Total Test Cases Executed**: 51
-- **Passed**: 51
-- **Failed**: 0
-- **Pass Rate**: 100%
+- **API Unit Tests (`pnpm --filter @nexora/api test`)**: 7 suites, 32/32 passed
+- **API E2E Security & RLS Tests (`pnpm --filter @nexora/api test:e2e`)**: 2 suites, 17/17 passed (includes `nexora_app` `NOBYPASSRLS` isolation, concurrent refresh race revocation, and automation crash-retry idempotency)
+- **Comprehensive HTTP QA Harness (`qa-e2e-runner.js`)**: 51/51 passed (100%)
 
 ---
 
 ## 18. Security Architecture
 
-1. **Password Encryption**: Argon2id algorithm (64MB memory cost, 3 iterations, 4 parallelism threads) protects against GPU and ASIC cracking attacks.
-2. **Token Security**: Dual-token strategy with short-lived Access Tokens (15m) and cryptographically stored Refresh Tokens (7d).
-3. **Replay Attack Detection**: Refresh tokens are revoked upon rotation; duplicate presentation triggers an automatic cascade revocation of all tokens in that user chain.
-4. **Tenant Isolation**: Database queries enforce `workspaceId` equality checks, preventing cross-tenant data leakage.
-5. **Rate Limiting**: NestJS Throttler protects authentication endpoints (5 attempts/min) and API routes (120 req/min).
-6. **File Security**: Strict extension whitelist and MIME sniffing prevent upload of `.sh`, `.exe`, or unauthorized binaries.
+1. **Password Encryption**: Argon2id (64 MB memory cost, 3 iterations, 4 parallelism threads).
+2. **Token Family Rotation & HttpOnly Cookies**: Short-lived Access Tokens (`15m`), `HttpOnly; SameSite=Lax` refresh cookies (`nexora_refresh_token`), atomic CAS rotation, and full-family revocation on replay or concurrent token racing (`GET /auth/sessions`, `DELETE /auth/sessions/:familyId`).
+3. **PostgreSQL Row-Level Security (RLS)**: Transaction-scoped `set_config('app.current_workspace_id', ..., true)` executed under the non-superuser `NOBYPASSRLS` `nexora_app` role across all tenant-owned tables (`FORCE ROW LEVEL SECURITY`).
+4. **Idempotent BullMQ Engine**: Deterministic job IDs (`ws_<wsId>_rule_<ruleId>_exec_<execId>`), per-action SHA-256 `AutomationActionExecution` idempotency keys, retries, dead-letter state (`DEAD_LETTER`), and graceful worker shutdown.
+5. **SSRF, Rate Limiting & File Security**: Outbound URL validation (`assertSafeExternalUrl`), 2 MB body size limits, Helmet security headers, NestJS Throttler, and strict MIME/extension upload filtering.
+
+See [docs/SECURITY_AND_RLS.md](docs/SECURITY_AND_RLS.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for deep technical details.
 
 ---
 

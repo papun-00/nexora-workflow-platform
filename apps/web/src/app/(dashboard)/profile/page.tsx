@@ -41,9 +41,30 @@ export default function ProfilePage() {
   const [passSuccess, setPassSuccess] = useState(false);
   const [passError, setPassError] = useState('');
 
+  // Active Session Families state
+  const [sessions, setSessions] = useState<any[]>([]);
+  const [isLoadingSessions, setIsLoadingSessions] = useState(true);
+  const [revokingFamilyId, setRevokingFamilyId] = useState<string | null>(null);
+
   // Danger zone state
   const [showDeactivateConfirm, setShowDeactivateConfirm] = useState(false);
   const [isDeactivating, setIsDeactivating] = useState(false);
+
+  const loadSessions = async () => {
+    setIsLoadingSessions(true);
+    try {
+      const list = await api.get<any[]>('/auth/sessions');
+      setSessions(Array.isArray(list) ? list : []);
+    } catch {
+      setSessions([]);
+    } finally {
+      setIsLoadingSessions(false);
+    }
+  };
+
+  useEffect(() => {
+    loadSessions();
+  }, []);
 
   useEffect(() => {
     if (user?.profile) {
@@ -336,51 +357,113 @@ export default function ProfilePage() {
         </CardContent>
       </Card>
 
-      {/* 3. Session & Logout Management */}
+      {/* 3. Active Token-Family Sessions & Sign Out Management */}
       <Card>
         <CardHeader className="pb-3 border-b border-slate-100 dark:border-white/[0.05]">
-          <div className="flex items-center space-x-2">
-            <Laptop className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
-            <div>
-              <CardTitle className="text-base font-bold">Sessions & Sign Out</CardTitle>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Manage your active web authentication sessions.
-              </p>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-2">
+              <Laptop className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+              <div>
+                <CardTitle className="text-base font-bold">Active Sessions & Token Families</CardTitle>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Sliding refresh token rotation with automatic family-level replay protection.
+                </p>
+              </div>
             </div>
+            <Badge variant="outline" className="text-[10px] font-mono">
+              {sessions.length} Active
+            </Badge>
           </div>
         </CardHeader>
-        <CardContent className="pt-4 space-y-4">
-          <div className="flex items-center justify-between p-3.5 rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02]">
-            <div className="flex items-center space-x-3">
-              <div className="h-9 w-9 rounded-lg bg-indigo-500/10 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-                <Laptop className="h-5 w-5" />
-              </div>
-              <div>
-                <div className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
-                  Current Web Session
-                  <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
+        <CardContent className="pt-4 space-y-3">
+          {isLoadingSessions ? (
+            <div className="py-4 text-xs text-slate-400 text-center">Loading active session families...</div>
+          ) : sessions.length === 0 ? (
+            <div className="flex items-center justify-between p-3.5 rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02]">
+              <div className="flex items-center space-x-3">
+                <div className="h-9 w-9 rounded-lg bg-indigo-500/10 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                  <Laptop className="h-5 w-5" />
                 </div>
-                <div className="text-[11px] text-slate-400 font-mono">
-                  Active now • {user?.email}
+                <div>
+                  <div className="text-xs font-semibold text-slate-900 dark:text-white">
+                    Current Web Session
+                  </div>
+                  <div className="text-[11px] text-slate-400 font-mono">{user?.email}</div>
                 </div>
               </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={logout}
+                className="text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-900/40"
+              >
+                <LogOut className="h-3.5 w-3.5 mr-1.5" /> Sign Out
+              </Button>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={logout}
-              className="text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border-rose-200 dark:border-rose-900/40"
-            >
-              <LogOut className="h-3.5 w-3.5 mr-1.5" /> Sign Out
-            </Button>
-          </div>
+          ) : (
+            sessions.map((sess) => (
+              <div
+                key={sess.familyId}
+                className="flex items-center justify-between p-3.5 rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02]"
+              >
+                <div className="flex items-center space-x-3 truncate">
+                  <div className="h-9 w-9 rounded-lg bg-indigo-500/10 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
+                    <Laptop className="h-5 w-5" />
+                  </div>
+                  <div className="truncate">
+                    <div className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                      <span>{sess.deviceLabel || 'Web Session'}</span>
+                      {sess.isCurrent && (
+                        <Badge variant="success" className="text-[10px]">
+                          Current
+                        </Badge>
+                      )}
+                    </div>
+                    <div className="text-[11px] text-slate-400 font-mono truncate">
+                      Family {sess.familyId.slice(0, 8)} • {sess.ipAddress} • Last active{' '}
+                      {new Date(sess.lastUsedAt || sess.createdAt).toLocaleString()}
+                    </div>
+                  </div>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  isLoading={revokingFamilyId === sess.familyId}
+                  onClick={async () => {
+                    setRevokingFamilyId(sess.familyId);
+                    try {
+                      await api.delete(`/auth/sessions/${sess.familyId}`);
+                      if (sess.isCurrent) {
+                        await logout();
+                      } else {
+                        await loadSessions();
+                      }
+                    } catch (err: any) {
+                      alert(err?.message || 'Failed to revoke session');
+                    } finally {
+                      setRevokingFamilyId(null);
+                    }
+                  }}
+                  className="text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border-rose-200 dark:border-rose-900/40 shrink-0 ml-2"
+                >
+                  <LogOut className="h-3.5 w-3.5 mr-1.5" />
+                  {sess.isCurrent ? 'Sign Out' : 'Revoke'}
+                </Button>
+              </div>
+            ))
+          )}
 
-          <div className="pt-2 flex justify-between items-center text-xs text-slate-500 dark:text-slate-400">
-            <span>Need to exit everywhere? Sign out of all active browsers and devices.</span>
+          <div className="pt-2 flex justify-between items-center text-xs text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-white/[0.05]">
+            <span>Need to exit everywhere? Revoke all token families across all devices.</span>
             <Button
               variant="ghost"
               size="sm"
-              onClick={logout}
+              onClick={async () => {
+                try {
+                  await api.delete('/auth/sessions');
+                } catch {}
+                await logout();
+              }}
               className="text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-rose-600"
             >
               Sign Out All Devices

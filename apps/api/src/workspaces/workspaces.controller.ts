@@ -50,6 +50,14 @@ export class WorkspacesController {
     return this.workspacesService.getActivities(workspaceId);
   }
 
+  @Get(':id/audit-logs')
+  @UseGuards(WorkspaceGuard)
+  @WorkspaceRoles(WorkspaceRole.OWNER, WorkspaceRole.ADMIN)
+  @ApiOperation({ summary: 'Inspect workspace-scoped security audit logs (RLS enforced)' })
+  async getWorkspaceAuditLogs(@Param('id') workspaceId: string) {
+    return this.workspacesService.getWorkspaceAuditLogs(workspaceId);
+  }
+
   @Patch(':id')
   @UseGuards(WorkspaceGuard)
   @WorkspaceRoles(WorkspaceRole.OWNER, WorkspaceRole.ADMIN)

@@ -6,6 +6,7 @@ import {
   Delete,
   Param,
   Body,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
@@ -14,6 +15,7 @@ import { CreateRuleDto } from './dto/create-rule.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { WorkspaceGuard } from '../common/guards/workspace.guard';
 import { WorkspaceRoles } from '../common/decorators/workspace-role.decorator';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { WorkspaceRole } from '@nexora/shared';
 
 @ApiTags('Workflow Automation')
@@ -37,6 +39,50 @@ export class AutomationController {
   @ApiOperation({ summary: 'List all automation rules in the workspace' })
   async findAll(@Param('workspaceId') workspaceId: string) {
     return this.automationService.findAllInWorkspace(workspaceId);
+  }
+
+  @Get('executions')
+  @ApiOperation({ summary: 'List durable automation execution history with action idempotency records' })
+  async getExecutions(
+    @Param('workspaceId') workspaceId: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+    @Query('status') status?: string,
+  ) {
+    return this.automationService.getExecutions(
+      workspaceId,
+      Number(page) || 1,
+      Number(limit) || 20,
+      status,
+    );
+  }
+
+  @Get('metrics')
+  @ApiOperation({ summary: 'Get BullMQ queue health, execution latency, and dead-letter telemetry' })
+  async getMetrics(@Param('workspaceId') workspaceId: string) {
+    return this.automationService.getQueueMetrics(workspaceId);
+  }
+
+  @Post('rules/:ruleId/trigger')
+  @WorkspaceRoles(WorkspaceRole.OWNER, WorkspaceRole.ADMIN, WorkspaceRole.MEMBER)
+  @ApiOperation({ summary: 'Trigger an automation rule manually or with a scheduled delay' })
+  async triggerRule(
+    @Param('workspaceId') workspaceId: string,
+    @Param('ruleId') ruleId: string,
+    @CurrentUser('id') userId: string,
+    @Body() body?: { delayMs?: number; data?: Record<string, any> },
+  ) {
+    return this.automationService.triggerRuleManually(workspaceId, ruleId, userId, body);
+  }
+
+  @Post('executions/:executionId/retry')
+  @WorkspaceRoles(WorkspaceRole.OWNER, WorkspaceRole.ADMIN)
+  @ApiOperation({ summary: 'Idempotently retry a failed or dead-lettered execution' })
+  async retryExecution(
+    @Param('workspaceId') workspaceId: string,
+    @Param('executionId') executionId: string,
+  ) {
+    return this.automationService.retryExecution(workspaceId, executionId);
   }
 
   @Patch('rules/:ruleId')

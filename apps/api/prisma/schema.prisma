@@ -143,17 +143,25 @@ model UserPreference {
 }
 
 model RefreshToken {
-  id         String   @id @default(uuid())
-  userId     String
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tokenHash  String   @unique
-  expiresAt  DateTime
-  isRevoked  Boolean  @default(false)
-  ipAddress  String?
-  userAgent  String?
-  createdAt  DateTime @default(now())
+  id            String    @id @default(uuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  familyId      String    @default(uuid())
+  parentTokenId String?
+  tokenHash     String    @unique
+  expiresAt     DateTime
+  isRevoked     Boolean   @default(false)
+  revokedAt     DateTime?
+  revokeReason  String?
+  lastUsedAt    DateTime?
+  deviceLabel   String?
+  ipAddress     String?
+  userAgent     String?
+  createdAt     DateTime  @default(now())
 
   @@index([userId])
+  @@index([familyId])
+  @@index([userId, familyId, isRevoked])
   @@index([tokenHash])
 }
 
@@ -168,17 +176,19 @@ model Workspace {
   createdAt   DateTime              @default(now())
   updatedAt   DateTime              @updatedAt
 
-  members     WorkspaceMember[]
-  invitations WorkspaceInvitation[]
-  projects    Project[]
-  tasks       Task[]
-  taskLabels  TaskLabel[]
-  folders     Folder[]
-  files       File[]
-  automations AutomationRule[]
-  activityLogs ActivityLog[]
-  auditLogs   AuditLog[]
-  notifications Notification[]
+  members              WorkspaceMember[]
+  invitations          WorkspaceInvitation[]
+  projects             Project[]
+  tasks                Task[]
+  taskLabels           TaskLabel[]
+  folders              Folder[]
+  files                File[]
+  automations          AutomationRule[]
+  automationExecutions AutomationExecution[]
+  actionExecutions     AutomationActionExecution[]
+  activityLogs         ActivityLog[]
+  auditLogs            AuditLog[]
+  notifications        Notification[]
 
   @@index([slug])
   @@index([ownerId])
@@ -238,6 +248,7 @@ model Project {
   tasks       Task[]
   activityLogs ActivityLog[]
 
+  @@unique([id, workspaceId])
   @@index([workspaceId])
   @@index([status])
 }
@@ -296,6 +307,7 @@ model Task {
   dependents   TaskDependency[] @relation("RequiredTasks")
   activityLogs ActivityLog[]
 
+  @@unique([id, workspaceId])
   @@index([projectId])
   @@index([workspaceId])
   @@index([status])
@@ -464,23 +476,64 @@ model AutomationRule {
 
   executions     AutomationExecution[]
 
+  @@unique([id, workspaceId])
   @@index([workspaceId])
   @@index([trigger])
   @@index([isActive])
 }
 
 model AutomationExecution {
-  id              String         @id @default(uuid())
+  id              String                      @id @default(uuid())
+  workspaceId     String
+  workspace       Workspace                   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   ruleId          String
-  rule            AutomationRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  rule            AutomationRule              @relation(fields: [ruleId], references: [id], onDelete: Cascade)
   triggerEvent    String
+  correlationId   String?
+  bullJobId       String?                     @unique
   status          String
+  attemptCount    Int                         @default(1)
+  maxAttempts     Int                         @default(3)
+  deadLettered    Boolean                     @default(false)
+  payload         Json                        @default("{}")
   error           String?
-  executionTimeMs Int            @default(0)
-  createdAt       DateTime       @default(now())
+  executionTimeMs Int                         @default(0)
+  scheduledFor    DateTime?
+  startedAt       DateTime?
+  completedAt     DateTime?
+  createdAt       DateTime                    @default(now())
 
+  actionExecutions AutomationActionExecution[]
+
+  @@unique([id, workspaceId])
+  @@index([workspaceId])
   @@index([ruleId])
+  @@index([status])
   @@index([createdAt])
+}
+
+model AutomationActionExecution {
+  id             String              @id @default(uuid())
+  executionId    String
+  execution      AutomationExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  workspaceId    String
+  workspace      Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  ruleId         String
+  actionIndex    Int
+  actionType     String
+  idempotencyKey String              @unique
+  status         String
+  attempts       Int                 @default(1)
+  result         Json?
+  error          String?
+  processedAt    DateTime?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  @@unique([executionId, actionIndex])
+  @@index([workspaceId])
+  @@index([executionId])
+  @@index([status])
 }
 
 model Notification {

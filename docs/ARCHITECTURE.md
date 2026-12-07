@@ -25,37 +25,18 @@ graph TD
 
 ## 2. Security Architecture & Threat Model
 
-### Cryptographic Identity & Password Hashing
-- **Argon2id**: Memory-hard key derivation function configured with:
-  - Memory cost: 65,536 KiB (64 MB)
-  - Time cost: 3 iterations
-  - Parallelism: 4 threads
-- **JWT Refresh Token Rotation**:
-  - Access Token: Short-lived (15 minutes), digitally signed with HMAC-SHA256.
-  - Refresh Token: Long-lived (7 days), stored only as cryptographic SHA-256 hash in database.
-  - Revocation & Reuse Detection: Upon presentation of a valid refresh token, it is immediately marked as revoked and a new pair is issued (sliding window). Any attempt to replay a revoked token revokes the entire user session.
+### Cryptographic Identity & Token Family Rotation
+- **Argon2id**: Memory-hard key derivation function configured with 64 MB memory (`65536` KiB), `3` iterations, `4` threads.
+- **JWT Refresh Token Family Rotation & Concurrency Safety**:
+  - **Access Token**: Short-lived (`15m`), signed JWT.
+  - **Refresh Token**: Long-lived (`7d`), stored solely as SHA-256 digests (`tokenHash`) linked by `familyId` and `parentTokenId`, delivered via `HttpOnly; SameSite=Lax` cookies (`nexora_refresh_token`) alongside API JSON payloads.
+  - **Atomic CAS & Replay Revocation**: Refresh uses an atomic `updateMany({ where: { id, isRevoked: false, expiresAt: { gt: now } } })` lock. Both revoked-token replay and concurrent race losses revoke the entire token `familyId` in PostgreSQL and record a security audit event.
+  - **Session Management**: `GET /auth/sessions` and `DELETE /auth/sessions/:familyId` allow users to inspect devices and revoke sessions cleanly.
 
-### Multi-Tenant Workspace Data Isolation
-Every data model (Projects, Tasks, Documents, Automations, Audit Logs) enforces workspace tenancy directly at the database layer. Cross-tenant identifiers passed in request paths or bodies are intercepted by `WorkspaceGuard` and verified against `WorkspaceMember` relations. Unauthorized attempts trigger HTTP 403 Forbidden and are captured in security audit logs.
+### Multi-Tenant Workspace Data Isolation (RBAC + PostgreSQL RLS)
+NEXORA combines NestJS `WorkspaceGuard` RBAC enforcement with **PostgreSQL Row-Level Security (RLS)** (`ENABLE` + `FORCE ROW LEVEL SECURITY`) across all tenant tables (`Project`, `Task`, `WorkspaceMember`, `WorkspaceInvitation`, `TaskLabel`, `Folder`, `File`, `AutomationRule`, `AutomationExecution`, `AutomationActionExecution`, `ActivityLog`, `Notification`, `AuditLog`).
 
-```mermaid
-sequenceDiagram
-    participant Client
-    participant Guard as WorkspaceGuard
-    participant Prisma as Prisma Service
-    participant Audit as Audit Logger
-
-    Client->>Guard: Request /workspaces/:id/tasks
-    Guard->>Prisma: Verify User membership & Role in :id
-    alt User is Member with sufficient Role
-        Prisma-->>Guard: Allowed
-        Guard-->>Client: 200 OK + Scoped Data
-    else User is NOT Member
-        Prisma-->>Guard: Forbidden
-        Guard->>Audit: Log unauthorized attempt (IP, User, Target)
-        Guard-->>Client: 403 Forbidden
-    end
-```
+Tenant transactions use `PrismaService.withWorkspaceContext(workspaceId, fn)`, switching to the `NOBYPASSRLS` application role (`nexora_app`) and setting `SELECT set_config('app.current_workspace_id', ..., true)` atomically for the duration of the transaction—preventing pooled connection state leaks and SQL-level cross-tenant access. See [docs/SECURITY_AND_RLS.md](SECURITY_AND_RLS.md) for policy and verification details.
 
 ---
 
@@ -73,15 +54,19 @@ The platform leverages WebSocket room multiplexing scoped by workspace:
 
 ---
 
-## 4. Workflow Automation Engine (Trigger → Condition → Action)
+## 4. Workflow Automation Engine (BullMQ + SHA-256 Idempotency)
 
-An event-driven autonomous execution pipeline:
+An event-driven, effectively-once autonomous execution pipeline:
 
 ```mermaid
 flowchart LR
-    Event["System Event<br/>(Task Created / Status Changed)"] --> Match["Find Active Rules<br/>for Workspace & Trigger"]
-    Match --> Cond{"Evaluate Conditions<br/>(Priority, Status, Field)"}
-    Cond -->|True| Action["Execute Actions<br/>(Send Notification, Escalation)"]
-    Cond -->|False| Skip["Skip Rule Execution"]
-    Action --> Log["Persist Audit & Duration (ms)<br/>to AutomationExecution"]
+    Event["System Event / Manual Trigger"] --> Dispatch["Create AutomationExecution\n+ Deterministic BullMQ Job ID"]
+    Dispatch --> Worker["BullMQ Worker / Durable Runner\n(Trusted workspaceId RLS Context)"]
+    Worker --> Idem{"AutomationActionExecution\nSHA-256 Key == SUCCESS?"}
+    Idem -->|No| Exec["Run Action Atomically\n& Persist SUCCESS + Result"]
+    Idem -->|Yes| Skip["Skip Completed Action\n(Crash-Safe Idempotency)"]
+    Exec -->|Fail >= maxAttempts| DLQ["Mark DEAD_LETTER\n(deadLettered: true)"]
 ```
+
+- **Queue Driver Flexibility**: Runs distributed **BullMQ + Redis** (`REDIS_ENABLED=true`) in Docker/CI/production, or durable PostgreSQL async dispatch (`REDIS_ENABLED=false`) locally with identical idempotency guarantees.
+- **Health Monitoring**: `GET /api/v1/health` exposes live PostgreSQL latency and queue driver health.

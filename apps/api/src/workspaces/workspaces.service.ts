@@ -232,21 +232,38 @@ export class WorkspacesService {
   }
 
   async getActivities(workspaceId: string) {
-    return this.prisma.activityLog.findMany({
-      where: { workspaceId },
-      include: {
-        user: {
-          select: { id: true, email: true, profile: true },
+    return this.prisma.withWorkspaceContext(workspaceId, (tx) =>
+      tx.activityLog.findMany({
+        where: { workspaceId },
+        include: {
+          user: {
+            select: { id: true, email: true, profile: true },
+          },
+          task: {
+            select: { id: true, title: true, status: true, priority: true },
+          },
+          project: {
+            select: { id: true, name: true },
+          },
         },
-        task: {
-          select: { id: true, title: true, status: true, priority: true },
+        orderBy: { createdAt: 'desc' },
+        take: 20,
+      }),
+    );
+  }
+
+  async getWorkspaceAuditLogs(workspaceId: string) {
+    return this.prisma.withWorkspaceContext(workspaceId, (tx) =>
+      tx.auditLog.findMany({
+        where: { workspaceId },
+        include: {
+          user: {
+            select: { id: true, email: true, profile: true },
+          },
         },
-        project: {
-          select: { id: true, name: true },
-        },
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 20,
-    });
+        orderBy: { createdAt: 'desc' },
+        take: 50,
+      }),
+    );
   }
 }

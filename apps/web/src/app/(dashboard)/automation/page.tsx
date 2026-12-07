@@ -8,11 +8,14 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Modal } from '@/components/ui/modal';
 import { Input } from '@/components/ui/input';
-import { Zap, Plus, Play, CheckCircle2, AlertCircle, Trash2, ArrowRight, Sparkles } from 'lucide-react';
+import { Zap, Plus, Play, CheckCircle2, AlertCircle, Trash2, ArrowRight, Sparkles, RefreshCw, Activity, Clock, ShieldCheck } from 'lucide-react';
 
 export default function AutomationPage() {
   const { currentWorkspace } = useAuth();
+  const [activeTab, setActiveTab] = useState<'rules' | 'executions'>('rules');
   const [rules, setRules] = useState<any[]>([]);
+  const [executions, setExecutions] = useState<any[]>([]);
+  const [metrics, setMetrics] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   // New Rule Modal
@@ -35,12 +38,39 @@ export default function AutomationPage() {
   const loadRules = async () => {
     setIsLoading(true);
     try {
-      const data = await api.get(`/workspaces/${currentWorkspace?.id}/automation/rules`);
-      setRules(data);
+      const [rulesData, execData, metricsData] = await Promise.all([
+        api.get(`/workspaces/${currentWorkspace?.id}/automation/rules`),
+        api.get(`/workspaces/${currentWorkspace?.id}/automation/executions`).catch(() => ({ items: [] })),
+        api.get(`/workspaces/${currentWorkspace?.id}/automation/metrics`).catch(() => null),
+      ]);
+      setRules(Array.isArray(rulesData) ? rulesData : []);
+      setExecutions(Array.isArray(execData?.items) ? execData.items : []);
+      setMetrics(metricsData);
     } catch (err) {
       console.error(err);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleManualTrigger = async (ruleId: string) => {
+    if (!currentWorkspace?.id) return;
+    try {
+      await api.post(`/workspaces/${currentWorkspace.id}/automation/rules/${ruleId}/trigger`, {});
+      await loadRules();
+      setActiveTab('executions');
+    } catch (err: any) {
+      alert(err?.message || 'Failed to trigger automation rule');
+    }
+  };
+
+  const handleRetryExecution = async (executionId: string) => {
+    if (!currentWorkspace?.id) return;
+    try {
+      await api.post(`/workspaces/${currentWorkspace.id}/automation/executions/${executionId}/retry`, {});
+      await loadRules();
+    } catch (err: any) {
+      alert(err?.message || 'Failed to retry execution');
     }
   };
 
@@ -120,16 +150,164 @@ export default function AutomationPage() {
           </p>
         </div>
 
-        <Button variant="gradient" size="sm" onClick={() => setIsModalOpen(true)}>
-          <Plus className="mr-1.5 h-3.5 w-3.5" /> Create Rule
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={loadRules}>
+            <RefreshCw className="mr-1.5 h-3.5 w-3.5" /> Refresh
+          </Button>
+          <Button variant="gradient" size="sm" onClick={() => setIsModalOpen(true)}>
+            <Plus className="mr-1.5 h-3.5 w-3.5" /> Create Rule
+          </Button>
+        </div>
       </div>
 
-      {/* Rules List */}
+      {/* Queue Metrics Telemetry Strip */}
+      {metrics && (
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+          <Card className="p-3.5">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Queue Driver</div>
+            <div className="font-mono font-bold text-indigo-600 dark:text-indigo-400 mt-1 truncate">
+              {metrics.driver}
+            </div>
+          </Card>
+          <Card className="p-3.5">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Runs</div>
+            <div className="text-lg font-extrabold text-slate-900 dark:text-white mt-0.5">
+              {metrics.totalExecutions}
+            </div>
+          </Card>
+          <Card className="p-3.5">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Succeeded</div>
+            <div className="text-lg font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5">
+              {metrics.successCount}
+            </div>
+          </Card>
+          <Card className="p-3.5">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Dead Letter</div>
+            <div className="text-lg font-extrabold text-rose-600 dark:text-rose-400 mt-0.5">
+              {metrics.deadLetterCount}
+            </div>
+          </Card>
+          <Card className="p-3.5">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Avg Latency</div>
+            <div className="text-lg font-extrabold text-slate-900 dark:text-white mt-0.5">
+              {metrics.avgExecutionTimeMs}ms
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {/* Rules / Executions Tab Switcher */}
+      <div className="flex items-center space-x-2 border-b border-slate-200/80 dark:border-white/[0.08] pb-2">
+        <button
+          type="button"
+          onClick={() => setActiveTab('rules')}
+          className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+            activeTab === 'rules'
+              ? 'bg-violet-50 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300 border border-violet-200/70 dark:border-violet-800/60'
+              : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+          }`}
+        >
+          Workflow Rules ({rules.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('executions')}
+          className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+            activeTab === 'executions'
+              ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60'
+              : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+          }`}
+        >
+          Execution Monitor & Idempotency ({executions.length})
+        </button>
+      </div>
+
+      {/* Rules List vs Execution Monitor */}
       {isLoading ? (
         <div className="py-16 text-center text-xs text-slate-500">
           <div className="h-6 w-6 border-2 border-violet-600 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
           Loading automation rules...
+        </div>
+      ) : activeTab === 'executions' ? (
+        <div className="space-y-3">
+          {executions.length === 0 ? (
+            <Card className="p-10 text-center text-xs text-slate-500 border-dashed">
+              <Activity className="h-8 w-8 text-slate-400 mx-auto mb-2" />
+              No durable job executions recorded yet. Click &ldquo;Test Run&rdquo; on any rule to verify idempotent execution.
+            </Card>
+          ) : (
+            executions.map((exec) => (
+              <Card key={exec.id} className="p-4 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-sm text-slate-900 dark:text-white">
+                        {exec.rule?.name || 'Workflow Execution'}
+                      </span>
+                      <Badge
+                        variant={
+                          exec.status === 'SUCCESS'
+                            ? 'success'
+                            : exec.deadLettered || exec.status === 'FAILED'
+                              ? 'destructive'
+                              : 'warning'
+                        }
+                        className="text-[10px]"
+                      >
+                        {exec.status}
+                      </Badge>
+                      <span className="text-[11px] font-mono text-slate-400">
+                        Attempts {exec.attemptCount}/{exec.maxAttempts} • {exec.executionTimeMs}ms
+                      </span>
+                    </div>
+                    <div className="text-[11px] font-mono text-slate-400">
+                      Job ID: {exec.bullJobId || exec.id} • {new Date(exec.createdAt).toLocaleString()}
+                    </div>
+                    {exec.error && (
+                      <div className="text-xs text-rose-500 font-medium mt-1">
+                        Error: {exec.error}
+                      </div>
+                    )}
+                  </div>
+
+                  {exec.status !== 'SUCCESS' && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleRetryExecution(exec.id)}
+                      className="h-8 text-xs shrink-0"
+                    >
+                      <RefreshCw className="h-3 w-3 mr-1.5" /> Idempotent Retry
+                    </Button>
+                  )}
+                </div>
+
+                {exec.actionExecutions && exec.actionExecutions.length > 0 && (
+                  <div className="pt-2 border-t border-slate-100 dark:border-white/[0.06] space-y-1.5">
+                    {exec.actionExecutions.map((act: any) => (
+                      <div
+                        key={act.id}
+                        className="flex flex-wrap items-center justify-between gap-2 text-[11px] px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200/60 dark:border-white/[0.05]"
+                      >
+                        <div className="flex items-center space-x-2">
+                          <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
+                          <span className="font-semibold text-slate-700 dark:text-slate-200">
+                            Action #{act.actionIndex + 1}: {act.actionType}
+                          </span>
+                          <Badge variant={act.status === 'SUCCESS' ? 'success' : 'destructive'} className="text-[9px]">
+                            {act.status}
+                          </Badge>
+                        </div>
+                        <span className="font-mono text-[10px] text-slate-400">
+                          Idempotency: {act.idempotencyKey.slice(0, 16)}…
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Card>
+            ))
+          )}
         </div>
       ) : rules.length === 0 ? (
         <Card className="p-12 text-center border-dashed">
@@ -173,7 +351,16 @@ export default function AutomationPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center space-x-3 shrink-0">
+                <div className="flex items-center space-x-2 shrink-0">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleManualTrigger(rule.id)}
+                    className="h-8 text-xs font-semibold text-indigo-600 dark:text-indigo-400"
+                    title="Execute rule immediately with durable idempotency key"
+                  >
+                    <Play className="h-3 w-3 mr-1" /> Test Run
+                  </Button>
                   <Button
                     variant="outline"
                     size="sm"

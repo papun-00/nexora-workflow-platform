@@ -58,6 +58,7 @@ class ApiClient {
     try {
       response = await fetch(url, {
         ...options,
+        credentials: 'include',
         headers,
       });
     } catch {
@@ -106,6 +107,7 @@ class ApiClient {
 
         const res = await fetch(`${API_BASE}/auth/refresh`, {
           method: 'POST',
+          credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ refreshToken }),
         });
